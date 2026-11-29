@@ -81,6 +81,7 @@ def select_item(
     *,
     sampler: Callable[[Family, Random], str | None] = sample,
     attempts: int = 32,
+    authored_fallback: bool = True,
 ) -> Selection:
     rejected = duplicates = 0
 
@@ -106,17 +107,23 @@ def select_item(
             raw = None
         if item := candidate(raw, "Verified dynamic practice"):
             return Selection(item, rejected, duplicates)
-    for raw in family.practice:
+    for raw in family.practice if authored_fallback else ():
         if item := candidate(raw, "Verified authored fallback"):
             return Selection(item, rejected, duplicates)
     return Selection(None, rejected, duplicates)
 
 
-def issue_item(family, excluded, rng, *, db=None, learner=None, guest_history=None, sampler=sample):
+def issue_item(
+    family, excluded, rng, *, db=None, learner=None, guest_history=None, sampler=sample, band=None
+):
     """Select and reserve atomically for a profile, or update the caller's guest history."""
+    if band is not None:
+        sampler = band_sampler(band)
     if db is None:
         recent = guest_history.setdefault(family.id, [])
-        result = select_item(family, set(recent) | excluded, rng, sampler=sampler)
+        result = select_item(
+            family, set(recent) | excluded, rng, sampler=sampler, authored_fallback=band is None
+        )
         if result.item:
             recent.append(result.item.fingerprint)
             del recent[:-HISTORY_WINDOW]
@@ -129,7 +136,35 @@ def issue_item(family, excluded, rng, *, db=None, learner=None, guest_history=No
                 "SELECT fingerprint FROM practice_history WHERE learner=? AND family=?", params
             )
         }
-        item = select_item(family, recent | excluded, rng, sampler=sampler).item
+        item = select_item(
+            family, recent | excluded, rng, sampler=sampler, authored_fallback=band is None
+        ).item
         if item:
             remember_question(conn, learner, family.replay_id, item.fingerprint)
         return item
+
+
+def band_sampler(band):
+    """Use the unchanged two-argument sampling boundary with band-specific parameters."""
+    ranges = {"foundation": (2, 5), "intermediate": (6, 12), "advanced": (13, 25)}
+    lo, hi = ranges[band]
+
+    def draw(family, rng):
+        a, b = rng.randint(lo, hi), rng.randint(lo, hi)
+        if family.id == "B1_FRAC_ADD":
+            d = a if band == "foundation" else rng.choice([v for v in range(lo, hi + 1) if v != a])
+            return f"{rng.randrange(1, a)}/{a}+{rng.randrange(1, d)}/{d}"
+        if family.id == "B2_BINOM_SQ":
+            first = "x" if band != "foundation" else a
+            return f"({first}+{b})^2"
+        if family.id == "B3_NO_PREC":
+            return f"{a}+{b}*{rng.randint(2, 5)}"
+        if family.id == "B4_NEG_BRACKET":
+            c = rng.randint(b + 1, b + 12) if band == "advanced" else rng.randint(1, b)
+            return f"{a}-({b}-{c})"
+        if family.id == "B5_TRANSP_SIGN":
+            rhs = rng.randrange(a) if band == "advanced" else rng.randint(a, hi)
+            return f"x+{a}={rhs}"
+        return None
+
+    return draw

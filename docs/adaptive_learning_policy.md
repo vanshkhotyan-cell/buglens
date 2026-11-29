@@ -1,0 +1,19 @@
+# Adaptive learning policy
+
+These thresholds and template bands are provisional engineering heuristics. Learning gains and relative difficulty have not been empirically validated.
+
+Overview, AI Tutor, Adaptive Practice and My Progress display the recommended activity, topic, band and reason. Start recommended activity opens the eligible review or practice. Generate next question skips without recording an answer. Revisit explanation shows the worked steps. Stop practice returns to Overview.
+
+The existing scheduler supplies eligible reviews first. For practice, classify only verifier matches as correct or a known rule error. Prefer a family whose latest classified response was an error, then recurrence following remediation, confirmed replay and inverse BKT estimate. After two consecutive deliveries interleave another evidenced candidate when available. After eight deliveries choose the least recently served family absent from that window. Ties follow catalog order. With no evidence rotate general practice. Independent family probabilities only rank practice candidates.
+
+Each family starts at foundation. Three successive classified correct practice or review answers earn one band, and two successive classified rule errors lower it one band. Consume a streak at its threshold. Other answers and skips supply no proficiency evidence. At the top and bottom bands the level saturates.
+
+| Family | Foundation | Intermediate | Advanced |
+|---|---|---|---|
+| Fraction addition | Same small denominator | Unequal denominators 6–12 | Unequal denominators 13–25 |
+| Binomial square | Numerical square of a sum | Expand a monic symbolic square | Expand with larger cross term and constant |
+| Precedence | Small addition and multiplication operands | Larger products | Two-digit operands and larger products |
+| Subtract brackets | Small nonnegative inner difference | Larger nonnegative inner difference | Subtract a negative inner difference |
+| Transposition | Small nonnegative solution | Larger offset and nonnegative solution | Negative solution |
+
+Opted-in profiles replay verified events and use existing per-family bounded question history for delivery recency. Guests keep observations and deliveries in Streamlit session memory. Dashboard reads issue no questions. Adaptive items pass the existing symbolic verifier and fingerprint reservation. Exhaustion displays a retry instead of substituting an item from an unknown band. Judge fixtures and progress demonstrations use their existing isolated state.

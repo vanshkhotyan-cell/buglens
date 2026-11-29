@@ -12,6 +12,7 @@ from uuid import uuid4
 
 import streamlit as st
 
+from buglens.pedagogy.adaptive_policy import NAMES, band_for, recommend
 from buglens.pedagogy.bkt_tracer import DEFAULT_DB, MisconceptionTracer
 from buglens.pedagogy.diagnostic_adapter import diagnose, log_coverage_gap, observe
 from buglens.pedagogy.diagnostic_fixtures import CASES
@@ -336,49 +337,64 @@ def lesson_exclusions():
     return excluded
 
 
+def adaptive_choice(*, include_reviews=True):
+    learner = s.get("learner")
+    events = store().history(learner) if learner else s.get("guest_events", [])
+    estimates = store().prior(learner).active if learner else {}
+    due = review_queue(store(), learner, s.memory_session) if learner and include_reviews else ()
+    lesson = None
+    if s.get("diagnosis") and "submission" in s:
+        lesson = build_lesson(s.submission["question"], s.diagnosis)
+    confirmed = lesson.family.replay_id if lesson and lesson.replay else None
+    if learner:
+        with store().connection() as conn:
+            served = [
+                r[0]
+                for r in conn.execute(
+                    "SELECT family FROM practice_history WHERE learner=? ORDER BY rowid DESC",
+                    (learner,),
+                )
+            ]
+    else:
+        served = s.get("guest_served", [])
+    probe = (
+        include_reviews and s.get("diagnosis") and s.diagnosis.action == "PROBE" and s.get("probe")
+    )
+    return recommend(
+        events,
+        estimates,
+        (r.family for r in due),
+        confirmed=confirmed,
+        pending_probe=probe,
+        served=served,
+    )
+
+
 def practice():
     st.title("Practice & reflection")
     if "practice_item" not in s:
-        rng = Random()
-        lesson = None
-        if s.get("diagnosis") and "submission" in s:
-            lesson = build_lesson(s.submission["question"], s.diagnosis)
+        decision = adaptive_choice(include_reviews=False)
+        family = next(f for f in FAMILIES if f.replay_id == decision.family)
+        label = f"{decision.reason} · {decision.band}"
         db = store() if "learner" in s else None
-        if lesson and lesson.replay:
-            family = lesson.family
-            label = "Targeted practice · confirmed replay"
-        else:
-            observed = set()
-            if db:
-                observed = {
-                    e["family"]
-                    for e in db.history(s.learner)
-                    if e["evidence"] in ("correct", "bug")
-                }
-            if observed:
-                estimates = db.prior(s.learner).active
-                family = max(
-                    (f for f in FAMILIES if f.replay_id in observed),
-                    key=lambda f: estimates[f.replay_id],
-                )
-                label = "Practice selected from your provisional learner estimates"
-            else:
-                family = rng.choice(FAMILIES)
-                label = "General practice · neutral selection without a diagnosis"
         excluded = lesson_exclusions()
         if current := s.get("live_review_item"):
             excluded.add(current.fingerprint)
         s.practice_item = issue_item(
             family,
             excluded,
-            rng,
+            Random(),
+            band=decision.band,
             db=db,
             learner=s.get("learner"),
             guest_history=s.setdefault("guest_history", {}),
         )
         s.practice_family = family
         s.practice_label = label
-        s.practice_remediation = bool(lesson and lesson.replay)
+        lesson = build_lesson(s.submission["question"], s.diagnosis) if s.get("diagnosis") else None
+        s.practice_remediation = bool(lesson and lesson.replay and lesson.family == family)
+        if s.practice_item and db is None:
+            s.setdefault("guest_served", []).insert(0, decision.family)
         s.practice_id = uuid4().hex
     item = s.practice_item
     if item is None:
@@ -420,6 +436,16 @@ def practice():
                     kind="practice",
                     completed=s.practice_remediation,
                     question_key=item.fingerprint,
+                )
+            elif not any(e["id"] == s.practice_id for e in s.get("guest_events", [])):
+                s.setdefault("guest_events", []).insert(
+                    0,
+                    {
+                        "id": s.practice_id,
+                        "family": s.practice_family.replay_id,
+                        "kind": "practice",
+                        "evidence": outcome,
+                    },
                 )
             s.reflection = {
                 "question_latex": example.question,
@@ -636,7 +662,14 @@ def review_items(db, learner, session, prefix):
         if prefix == "live" and s.get("practice_item"):
             excluded.add(s.practice_item.fingerprint)
         family = next(f for f in FAMILIES if f.replay_id == item.family)
-        s[cache] = issue_item(family, excluded, Random(), db=db, learner=learner)
+        s[cache] = issue_item(
+            family,
+            excluded,
+            Random(),
+            db=db,
+            learner=learner,
+            band=band_for(db.history(learner), item.family),
+        )
         s[prefix + "_review_key"] = key
     selected = s[cache]
     if selected is None:
@@ -927,3 +960,29 @@ if "learner" in s:
     JUDGE: judge,
     RESEARCH: research,
 }[page]()
+
+if page in (OVERVIEW, TUTOR, PROGRESS, PRACTICE):
+    decision = adaptive_choice()
+    st.subheader("Recommended next activity")
+    st.write(
+        f"{decision.activity.title()} · {NAMES[decision.family]} · {decision.band}"
+        if decision.family
+        else "Answer the diagnostic follow-up"
+    )
+    st.caption(decision.reason)
+
+    def start_recommended():
+        if decision.activity == "review":
+            navigate(QUEUE)
+        elif decision.activity == "probe":
+            navigate(EVIDENCE)
+        else:
+            new_practice()
+            navigate(PRACTICE)
+
+    st.button("Start recommended activity", on_click=start_recommended)
+    if page == PRACTICE:
+        with st.expander("Revisit explanation"):
+            if current := s.get("practice_item"):
+                st.latex(current.example.steps)
+        st.button("Stop practice", on_click=navigate, args=(OVERVIEW,))
