@@ -67,7 +67,7 @@ def test_streamlit_memory_reruns_and_isolated_demo(tmp_path, monkeypatch):
         next(b for b in ui.button if b.label == label).click().run()
         assert not ui.exception
 
-    ui.radio(key="page").set_value("Learner profile").run()
+    ui.radio(key="page").set_value("Overview").run()
     click("Create anonymous profile")
     learner = ui.session_state["learner"]
     db = MisconceptionTracer(path)
@@ -91,14 +91,14 @@ def test_streamlit_memory_reruns_and_isolated_demo(tmp_path, monkeypatch):
     resumed = AppTest.from_file(
         str(Path(__file__).resolve().parents[1] / "app/streamlit_app.py")
     ).run()
-    resumed.radio(key="page").set_value("Learner profile").run()
+    resumed.radio(key="page").set_value("Overview").run()
     resumed.text_input[0].set_value(learner).run()
     next(b for b in resumed.button if b.label == "Resume profile").click().run()
     resumed.run()
     assert len(db.sessions(learner)) == 2
     assert db.prior(learner).active[F] == pytest.approx(0.3825)
     assert next(b for b in resumed.button if b.label == "Clear learner data").disabled
-    resumed.checkbox[0].check().run()
+    next(c for c in resumed.checkbox if "confirm deletion" in c.label).check().run()
     next(b for b in resumed.button if b.label == "Clear learner data").click().run()
     assert not resumed.exception and not db.prior(learner).active
     ui.run()

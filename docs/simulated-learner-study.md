@@ -18,7 +18,7 @@ git diff --check
 .venv/bin/python -m streamlit run app/streamlit_app.py
 ```
 
-Select **Research analytics** in the sidebar. Start with the three baseline rows, open **Model assumptions and paired differences**, then select **high_relapse**. The table follows the selector. The three figures display every scenario for comparison. A missing summary or chart produces an unavailable message.
+Select **Research Analytics** in the workspace navigation. Start with the three baseline rows, open **Model assumptions and paired differences**, then select **high_relapse**. The table follows the selector. The three figures display every scenario for comparison. A missing summary or chart produces an unavailable message.
 
 ## Counterfactual learners
 

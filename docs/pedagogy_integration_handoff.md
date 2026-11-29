@@ -14,7 +14,13 @@ The intake bank contains five fixed questions. Each family has one default count
 
 The inspected branches contain probe template and verified-candidate **types** plus authored probe models. No callable dynamic, verified practice generator was found. If Shivam later supplies one, connect its output at lesson practice selection, after a verified teaching match. Require a family match, correct solution, discriminating bug prediction and question distinct from both preceding prompts. Keep the item stable across Streamlit reruns.
 
-Navigation lives entirely inside `st.sidebar`, with a radio control whose label is hidden. Page configuration leaves the initial sidebar state at Streamlit’s default. When the sidebar collapses, its expander is the only global navigation cue. For the next UI pass, start with `initial_sidebar_state="expanded"` and test desktop and narrow layouts. If narrow layouts still hide destinations, expose a labeled page selector in the main area.
+## Phase 7 workspace and Phase 8 handoff
+
+The labeled main-page navigation remains available with the sidebar closed. AI Tutor is the entry route. Reasoning Review preserves the confirmed submission and Adaptive Practice retains the answer and reflection across navigation. Overview manages opt-in anonymous profiles. My Progress and Review Queue read only the attached profile. The Judge Console owns the separate contract fixtures. Research Analytics reads saved simulation outputs.
+
+Practice accuracy uses correct divided by correct plus known-rule-error practice events. Unclassified responses remain visible in the history. Independent model estimates and session-start relapse adjustments use the existing tracer. The review page delegates eligibility, ordering and one-review-per-family enforcement to the queue and tracer.
+
+For Phase 8, supply a callable provider at the practice-selection point in `build_lesson`. Agree on family ID, original question, counterexample exclusions, item identity and independently verified correct and rule-error answers. Adapt each accepted item into the existing `Example` representation. Cache it for the confirmed submission. Exercise failure, unsupported notation, duplicate questions and equivalent correct/error values against the authored fallback before enabling the provider. The current checkout exposes candidate schemas and symbolic operators but has no callable verified practice generator.
 
 ## Safe Git handoff
 

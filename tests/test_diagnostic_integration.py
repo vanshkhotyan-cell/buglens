@@ -63,10 +63,12 @@ def test_probe_budget():
 
 def test_console_demo_isolation_and_reset():
     app = AppTest.from_file(str(APP)).run()
+    app.radio(key="page").set_value("Judge Console").run()
     app.selectbox(key="demo_case").set_value("Ambiguous working").run()
     assert "diagnosis" not in app.session_state
     click(app, "Other response")
     app.radio(key="page").set_value("Reasoning review").run()
+    app.radio(key="page").set_value("Judge Console").run()
     result = app.session_state["demo_result"]
     assert len(result.history) == 1
     assert any("Change" in table.value for table in app.table)
