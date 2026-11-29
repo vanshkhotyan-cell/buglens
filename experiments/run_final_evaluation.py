@@ -143,6 +143,14 @@ def run():
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
 
+    if OUT == ROOT / "reports/final_evaluation" and (OUT / "config.json").exists():
+        saved = json.loads((OUT / "config.json").read_text())
+        # Historical evidence must be regenerated with its original provider.
+        provider = "buglens/pedagogy/practice_provider.py"
+        if saved["source_hashes"][provider] != digest(ROOT / provider):
+            raise SystemExit(
+                "Preserved Phase 11 evidence. Use python -m experiments.final_acceptance for the current provider."
+            )
     OUT.mkdir(exist_ok=True)
     config = dict(
         CONFIG,

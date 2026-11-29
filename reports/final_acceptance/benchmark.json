@@ -1,0 +1,35 @@
+{
+  "python": "3.12.16",
+  "platform": "macOS-26.4.1-arm64-arm-64bit",
+  "streamlit": "1.67.0",
+  "timing": "median of five in-process calls; AppTest startup includes first page render",
+  "startup_ms": 143.56620799935627,
+  "scaled_square_verify_ms": 0.19587499991757795,
+  "profile_timings": [
+    {
+      "events": 100,
+      "history_read_ms": 0.12937500014231773,
+      "band_replay_ms": 0.0027090000003227033,
+      "dashboard_summary_ms": 0.03137500061711762,
+      "review_queue_ms": 0.04358299975137925
+    },
+    {
+      "events": 1000,
+      "history_read_ms": 1.1884579998877598,
+      "band_replay_ms": 0.02262499947391916,
+      "dashboard_summary_ms": 0.27883299935638206,
+      "review_queue_ms": 0.045000000682193786
+    },
+    {
+      "events": 5000,
+      "history_read_ms": 5.923916000028839,
+      "band_replay_ms": 0.11812499997176928,
+      "dashboard_summary_ms": 1.4733329999216949,
+      "review_queue_ms": 0.055499999689345714
+    }
+  ],
+  "generator_seed": 8100,
+  "requests_per_cell": 100,
+  "baseline_sha256": "57570fbebd4802a16402a1a3f7991844eabd791e7967a32f7b0a461b9c3254d0",
+  "comparison_sha256": "c301b7bd4b328c6b7117328d0cbe58d82c78b4184665f18fc4c677c5c1ec344f"
+}

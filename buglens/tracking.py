@@ -1,8 +1,15 @@
 from __future__ import annotations
-import hashlib, subprocess
+
+import hashlib
 from pathlib import Path
+import subprocess
 from typing import Any
-import dagshub, mlflow, mlflow.data, pandas as pd, yaml
+
+import dagshub
+import mlflow
+import mlflow.data
+import pandas as pd
+import yaml
 
 
 def init_tracking(experiment_name: str = "buglens") -> None:
@@ -13,7 +20,7 @@ def init_tracking(experiment_name: str = "buglens") -> None:
 def get_git_commit() -> str:
     try:
         return subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip()
-    except Exception:
+    except (OSError, subprocess.SubprocessError, UnicodeError):
         return "unknown"
 
 

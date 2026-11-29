@@ -872,6 +872,27 @@ def final_research():
     st.subheader("Question diversity and difficulty coverage")
     st.image(blobs["diversity.png"])
     st.dataframe(frames["generator"], hide_index=True)
+    with st.expander("Phase 12 generator comparison · same seeds and exclusions"):
+        try:
+            directory = root / "reports/final_acceptance"
+            meta = json.loads((directory / "benchmark.json").read_text())
+            comparison_path = directory / "generator_comparison.csv"
+            if meta["comparison_sha256"] != digest(comparison_path) or meta[
+                "baseline_sha256"
+            ] != digest(root / "reports/final_evaluation/generator.csv"):
+                raise ValueError("Mismatched evidence")
+            comparison = pd.read_csv(comparison_path)
+            st.caption(
+                f"{meta['requests_per_cell']} requests per family, band and mode · starting seed {meta['generator_seed']}"
+            )
+            st.dataframe(
+                comparison.groupby("mode")[
+                    ["requests_after", "issued_before", "issued_after", "unavailable_after"]
+                ].sum()
+            )
+            st.dataframe(comparison, hide_index=True)
+        except (OSError, ValueError, KeyError, TypeError):
+            st.info("Phase 12 comparison unavailable. Run python -m experiments.final_acceptance.")
     st.subheader("Adaptive policy behavior")
     st.dataframe(frames["policy"], hide_index=True)
     scenario = st.selectbox("Final synthetic scenario", scenarios)

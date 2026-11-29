@@ -79,3 +79,9 @@ The learner dashboard, review queue and practice provider share the learner-scop
 ### Phase 11 research handoff
 
 Run the separate final evaluation using [the reproduction guide](research_reproduction_guide.md). The original Midway artifacts and team-owned inference pipeline retain their original provenance. The [methodology](final_evaluation_methodology.md) documents which claims the generated artifacts support, including template exhaustion and inconclusive paired comparisons.
+
+### Final integration gate
+
+Locally available origin/main ecb2b6d, origin/dev/shivam d167b85 and origin/dev/vansh 955b0d1 were inspected without checkout. These are local remote-tracking snapshots. Shivam's schema includes VerifiedCandidate(template_id, family_split_id, question, correct_answer, bug_answers, applicable_families). His snapshot contains the parser, scope gate and symbolic operators but no final generator service. Adapt the question field at the sampler boundary, normalize candidate family IDs, validate its band and answer keys against verify and classify, and keep issue_item responsible for atomic exclusion/reservation. Test rival-rule collisions and unavailable output before adopting a candidate source.
+
+Vansh's branch exposes temperature fitting, pooling, ECE, expected information gain and selective decisions. Its predict entry point is a placeholder and models contains no trained weights. Request a versioned prediction callable, class ordering, weights, calibration artifact and disjoint calibration/test split manifest. Fit thresholds on calibration data only, evaluate on held-out examples, test TEACH/PROBE/ABSTAIN and unavailable inference through the existing diagnostic adapter, then compare outputs before enabling inference. The five BKT Bernoulli marginals remain independent. Any categorical prior conversion needs a joint modeling decision.

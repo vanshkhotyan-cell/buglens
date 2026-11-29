@@ -41,7 +41,7 @@ FAMILIES = (
     Family(
         "B2_BINOM_SQ",
         "binomial_expand",
-        rf"\(\s*(x|[0-9]{{1,3}})\s*\+{N}\)\s*\^\s*2",
+        rf"\(\s*(x|[0-9]{{1,3}}(?:\*x)?)\s*\+{N}\)\s*\^\s*2",
         "(1+1)^2",
         ("(x+4)^2", "(x+6)^2"),
         "Square each term separately and add the squares.",
@@ -101,7 +101,15 @@ def worked(family: Family, raw: str) -> Example | None:
     match = re.fullmatch(family.shape, raw.strip().replace("−", "-"))
     if not match:
         return None
-    args = [X if token == "x" else sp.Integer(int(token)) for token in match.groups()]
+
+    def operand(token):
+        if token == "x":
+            return X
+        if token.endswith("*x"):
+            return sp.Integer(token[:-2]) * X
+        return sp.Integer(token)
+
+    args = [operand(token) for token in match.groups()]
     a, b = args[:2]
     if family.id == "B1_FRAC_ADD":
         _, _, c, d = args
@@ -116,8 +124,9 @@ def worked(family: Family, raw: str) -> Example | None:
         check = (left + right) / unit
     elif family.id == "B2_BINOM_SQ":
         q = rf"({a}+{b})^2"
-        steps = rf"{a}^2+2\cdot {a}\cdot {b}+{b}^2"
-        wrong_tex = rf"{a}^2+{b}^2"
+        base = rf"\left({a.coeff(X)} \cdot x\right)" if a.has(X) and a != X else str(a)
+        steps = rf"{base}^2+2\cdot {base}\cdot {b}+{b}^2"
+        wrong_tex = rf"{base}^2+{b}^2"
         value, wrong = sp.expand((a + b) ** 2), a**2 + b**2
         check = a**2 + 2 * a * b + b**2
     elif family.id == "B3_NO_PREC":

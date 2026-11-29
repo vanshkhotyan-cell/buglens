@@ -1,6 +1,7 @@
-from pydantic import BaseModel, ConfigDict, Field
 from dataclasses import dataclass
 from enum import Enum
+
+from pydantic import BaseModel, ConfigDict, Field
 
 
 class BugID(str, Enum):
@@ -63,7 +64,6 @@ class ScopeOutException(ValueError):
 
 
 from typing import Any, Literal
-from pydantic import BaseModel
 
 
 class ParsedSubmission(BaseModel):

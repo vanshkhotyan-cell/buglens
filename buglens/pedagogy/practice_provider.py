@@ -2,6 +2,7 @@
 
 from collections.abc import Callable, Container
 from dataclasses import dataclass
+from functools import lru_cache
 from random import Random
 import re
 
@@ -61,7 +62,7 @@ def verify(family: Family, raw: str) -> Example | None:
     if example.value.free_symbols:
         # The binomial operator retains unsimplified powers in its LaTeX trace.
         expected = example.wrong.split("=")[0].replace("^2", "^{2}")
-        if not predicted or predicted.replace(" ", "") != expected:
+        if not predicted or predicted.replace(" ", "") != expected.replace(" ", ""):
             return None
     elif not predicted or evaluate_numeric(parse(predicted)) != example.wrong_value:
         return None
@@ -99,6 +100,12 @@ def select_item(
             duplicates += 1
             return None
         return PracticeItem(example, key, source)
+
+    if isinstance(sampler, BandSampler):
+        for raw in sampler.candidates(family, rng):
+            if item := candidate(raw, "Verified dynamic practice"):
+                return Selection(item, rejected, duplicates)
+        return Selection(None, rejected, duplicates)
 
     for _ in range(attempts):
         try:
@@ -144,27 +151,66 @@ def issue_item(
         return item
 
 
+@lru_cache(maxsize=15)
+def band_pool(family, band):
+    """Canonical parameter combinations within the original 25-operand bound."""
+    level = ("foundation", "intermediate", "advanced").index(band)
+    if family == "B1_FRAC_ADD":
+        # Equal units, nested units, then unlike units requiring conversion of both terms.
+        pairs = ((b, d) for b in range(2, 17) for d in range(b, 26))
+        return tuple(
+            f"{a}/{b}+{c}/{d}"
+            for b, d in pairs
+            if (b == d, d > b and d % b == 0, d % b != 0)[level]
+            for a in range(1, min(b, 8))
+            for c in range(a if b == d else 1, min(d, 10))
+        )
+    if family == "B2_BINOM_SQ":
+        if level == 0:
+            return tuple(f"({a}+{b})^2" for a in range(1, 16) for b in range(a, 16))
+        coefficients = range(1, 7) if level == 1 else range(7, 16)
+        return tuple(
+            f"({'x' if a == 1 else str(a) + '*x'}+{b})^2"
+            for a in coefficients
+            for b in range(1, 26)
+        )
+    if family == "B3_NO_PREC":
+        factors = (range(2, 6), range(6, 13), range(13, 26))[level]
+        return tuple(
+            f"{a}+{b}*{c}" for a in range(1, 16) for b in factors for c in factors if b <= c
+        )
+    if family == "B4_NEG_BRACKET":
+        limits = (range(2, 10), range(10, 26), range(2, 25))[level]
+        return tuple(
+            f"{a}-({b}-{c})"
+            for a in limits
+            for b in limits
+            for c in (range(b + 1, 26) if level == 2 else range(1, b + 1))
+        )
+    if family == "B5_TRANSP_SIGN":
+        offsets = (range(1, 11), range(11, 25), range(5, 26))[level]
+        return tuple(
+            f"x+{a}={b}"
+            for a in offsets
+            for b in (range(a, a + 11) if level == 0 else range(a, 26) if level == 1 else range(a))
+        )
+    raise ValueError("Unsupported practice family")
+
+
+@dataclass(frozen=True)
+class BandSampler:
+    band: str
+
+    def candidates(self, family, rng):
+        pool = band_pool(family.id, self.band)
+        start = rng.randrange(len(pool))
+        direction = rng.choice((-1, 1))
+        for offset in range(len(pool)):
+            yield pool[(start + direction * offset) % len(pool)]
+
+    def __call__(self, family, rng):
+        return next(self.candidates(family, rng))
+
+
 def band_sampler(band):
-    """Use the unchanged two-argument sampling boundary with band-specific parameters."""
-    ranges = {"foundation": (2, 5), "intermediate": (6, 12), "advanced": (13, 25)}
-    lo, hi = ranges[band]
-
-    def draw(family, rng):
-        a, b = rng.randint(lo, hi), rng.randint(lo, hi)
-        if family.id == "B1_FRAC_ADD":
-            d = a if band == "foundation" else rng.choice([v for v in range(lo, hi + 1) if v != a])
-            return f"{rng.randrange(1, a)}/{a}+{rng.randrange(1, d)}/{d}"
-        if family.id == "B2_BINOM_SQ":
-            first = "x" if band != "foundation" else a
-            return f"({first}+{b})^2"
-        if family.id == "B3_NO_PREC":
-            return f"{a}+{b}*{rng.randint(2, 5)}"
-        if family.id == "B4_NEG_BRACKET":
-            c = rng.randint(b + 1, b + 12) if band == "advanced" else rng.randint(1, b)
-            return f"{a}-({b}-{c})"
-        if family.id == "B5_TRANSP_SIGN":
-            rhs = rng.randrange(a) if band == "advanced" else rng.randint(a, hi)
-            return f"x+{a}={rhs}"
-        return None
-
-    return draw
+    return BandSampler(band)

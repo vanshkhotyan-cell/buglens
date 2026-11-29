@@ -10,8 +10,8 @@ Each family starts at foundation. Three successive classified correct practice o
 
 | Family | Foundation | Intermediate | Advanced |
 |---|---|---|---|
-| Fraction addition | Same small denominator | Unequal denominators 6–12 | Unequal denominators 13–25 |
-| Binomial square | Numerical square of a sum | Expand a monic symbolic square | Expand with larger cross term and constant |
+| Fraction addition | Equal denominators | One denominator divides the other | Both terms require conversion |
+| Binomial square | Numerical square of a sum | Symbolic square with coefficient 1–6 | Symbolic square with coefficient 7–15 |
 | Precedence | Small addition and multiplication operands | Larger products | Two-digit operands and larger products |
 | Subtract brackets | Small nonnegative inner difference | Larger nonnegative inner difference | Subtract a negative inner difference |
 | Transposition | Small nonnegative solution | Larger offset and nonnegative solution | Negative solution |
