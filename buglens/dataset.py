@@ -176,21 +176,65 @@ def group_split_train_cal_test(
     test_size: float = 0.15,
     seed: int = 42,
 ) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
-    """Step 1.4: Partition dataset into group-disjoint train, cal, and test splits."""
-    groups = np.array(sorted(df[group_col].dropna().unique()))
-    if len(groups) < 3:
-        raise ValueError("Need at least 3 distinct groups to split into train, cal, and test.")
+    """Create group-disjoint splits with stratification when possible."""
+
+    if cal_size < 0 or test_size < 0 or cal_size + test_size >= 1:
+        raise ValueError("Invalid calibration/test split sizes.")
+
+    if df[[group_col, label_col]].isna().any().any():
+        raise ValueError("Group IDs and labels must not contain missing values.")
+
     rng = np.random.default_rng(seed)
-    shuffled = rng.permutation(groups)
-    n_test = max(1, int(round(len(shuffled) * test_size)))
-    n_cal = max(1, int(round(len(shuffled) * cal_size)))
-    test_groups = set(shuffled[:n_test])
-    cal_groups = set(shuffled[n_test : n_test + n_cal])
-    train_groups = set(shuffled[n_test + n_cal :])
+
+    group_labels = df.groupby(group_col)[label_col].nunique()
+
+    train_groups = set()
+    cal_groups = set()
+    test_groups = set()
+
+    # Multi-label groups: keep every group intact.
+    if (group_labels > 1).any():
+
+        groups = np.array(df[group_col].unique(), dtype=object)
+        rng.shuffle(groups)
+
+        if len(groups) < 3:
+            raise ValueError("At least 3 unique groups are required.")
+
+        n_test = max(1, int(round(len(groups) * test_size)))
+        n_cal = max(1, int(round(len(groups) * cal_size)))
+
+        test_groups.update(groups[:n_test])
+        cal_groups.update(groups[n_test:n_test + n_cal])
+        train_groups.update(groups[n_test + n_cal:])
+
+    # Single-label groups: stratify by class.
+    else:
+
+        for label, label_df in df.groupby(label_col):
+
+            groups = np.array(
+                label_df[group_col].unique(),
+                dtype=object
+            )
+            rng.shuffle(groups)
+
+            if len(groups) < 3:
+                raise ValueError(
+                    f"Class {label} needs at least 3 unique groups."
+                )
+
+            n_test = max(1, int(round(len(groups) * test_size)))
+            n_cal = max(1, int(round(len(groups) * cal_size)))
+
+            test_groups.update(groups[:n_test])
+            cal_groups.update(groups[n_test:n_test + n_cal])
+            train_groups.update(groups[n_test + n_cal:])
 
     train_df = df[df[group_col].isin(train_groups)].reset_index(drop=True)
     cal_df = df[df[group_col].isin(cal_groups)].reset_index(drop=True)
     test_df = df[df[group_col].isin(test_groups)].reset_index(drop=True)
 
     verify_disjoint_groups(train_df, cal_df, test_df, group_col=group_col)
+
     return train_df, cal_df, test_df

@@ -176,9 +176,7 @@ def render_template(template, parameters):
     return template.expression_template.format_map(parameters)
 
 
-# ==========================================
-# GENERATE RANDOM PARAMETERS
-# ==========================================
+
 
 
 def generate_parameters(template, rng):
@@ -239,72 +237,3 @@ def generate_verified_candidates(target_count=40, seed=2026, max_attempts=1200):
     return tuple(candidates)
 
 
-# ==========================================
-# GENERATE RANDOM PARAMETERS
-# ==========================================
-
-
-def generate_parameters(template, rng):
-
-    return {name: rng.randint(1, 8) for name in template.parameter_names}
-
-
-# ==========================================
-# GENERATE VERIFIED CANDIDATES
-# ==========================================
-
-
-def generate_verified_candidates(target_count=40, seed=2026, max_attempts=1200):
-
-    if target_count < 1:
-        raise ValueError("target_count must be positive")
-
-    rng = random.Random(seed)
-
-    candidates = []
-    seen = set()
-
-    attempts = 0
-
-    while len(candidates) < target_count and attempts < max_attempts:
-        template = TEMPLATES[attempts % len(TEMPLATES)]
-
-        attempts += 1
-
-        parameters = generate_parameters(template, rng)
-
-        try:
-            expression = render_template(template, parameters)
-
-            # Avoid duplicate candidates
-            key = (template.template_id, expression)
-
-            if key in seen:
-                continue
-
-            seen.add(key)
-
-            # Every candidate passes through SymPy verification
-            candidate = verify_candidate(
-                expression,
-                template_id=template.template_id,
-                family_split_id=template.family_split_id,
-            )
-
-            if candidate is None:
-                continue
-
-                # Check that all declared bug families are actually supported
-            expected_families = set(template.applicable_families)
-
-            actual_families = set(candidate.applicable_families)
-
-            if actual_families != expected_families:
-                continue
-
-            candidates.append(candidate)
-
-        except (ValueError, TypeError, ZeroDivisionError):
-            continue
-
-    return tuple(candidates)

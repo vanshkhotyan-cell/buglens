@@ -1,0 +1,6 @@
+outs:
+- md5: 84df354158a6a10dae70a7c62ad3f993.dir
+  size: 78831
+  nfiles: 5
+  hash: md5
+  path: synthetic_symbolic_100

@@ -1,0 +1,6 @@
+outs:
+- md5: 04401fb9276a1b270d8677c62f8aab94.dir
+  size: 24538
+  nfiles: 5
+  hash: md5
+  path: synthetic_symbolic
