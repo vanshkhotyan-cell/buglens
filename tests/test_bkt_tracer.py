@@ -80,7 +80,9 @@ def test_streamlit_memory_reruns_and_isolated_demo(tmp_path, monkeypatch):
     assert ui.session_state["diagnosis"].target_bug == F
     click("Open reasoning review")
     click("Continue to practice")
-    ui.text_input(key="input_answer").set_value("9/10").run()
+    ui.text_input(key="input_answer").set_value(
+        str(ui.session_state["practice_item"].example.value)
+    ).run()
     ui.text_area(key="input_explanation").set_value("I used tenths").run()
     click("Save practice response")
     ui.run()

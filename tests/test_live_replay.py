@@ -32,7 +32,9 @@ def test_confirmed_live_workflow(question, wrong, correct):
     assert lesson.replay.matches_student and lesson.replay.trace_steps
     assert len({lesson.original.question, lesson.anchor.question, lesson.practice.question}) == 3
     ui.radio(key="page").set_value("Practice & reflection").run()
-    assert lesson.practice.question in ui.latex[0].value
+    issued = ui.session_state["practice_item"].example
+    assert issued.question in ui.latex[0].value
+    assert issued.question not in (lesson.original.question, lesson.anchor.question)
     assert not ui.exception
     evidence, probes, message = replay_attempt(question, correct)
     assert not any(r.matches_student for r in evidence)

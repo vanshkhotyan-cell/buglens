@@ -80,7 +80,7 @@ def test_review_advances_and_updates_only_this_learner(ui, tmp_path):
     session = ui.session_state["memory_session"]
     for item in review_queue(db, learner, session):
         assert ui.subheader[0].value.endswith(item.family)
-        ui.text_input[0].set_value(str(item.example.value)).run()
+        ui.text_input[0].set_value(str(ui.session_state["live_review_item"].example.value)).run()
         click(ui, "Submit review")
         ui.run()
     assert any("No families" in msg.value for msg in ui.info)

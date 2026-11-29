@@ -8,6 +8,7 @@ import sqlite3
 from uuid import uuid4
 
 from buglens.modeling.fusion import BUG_FAMILIES, bkt_inverse_polarity_update
+from buglens.pedagogy.question_identity import remember_question
 
 DEFAULT_DB = Path("data/interim/learner_state.db")
 
@@ -38,6 +39,11 @@ class LearnerPrior:
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS learners (
     id TEXT PRIMARY KEY NOT NULL, created TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+CREATE TABLE IF NOT EXISTS practice_history (
+    learner TEXT NOT NULL REFERENCES learners ON DELETE CASCADE,
+    family TEXT NOT NULL, fingerprint TEXT NOT NULL,
+    PRIMARY KEY (learner, family, fingerprint)
 );
 CREATE TABLE IF NOT EXISTS sessions (
     learner TEXT NOT NULL REFERENCES learners ON DELETE CASCADE,
@@ -146,7 +152,16 @@ class MisconceptionTracer:
         return bool(added)
 
     def observe(
-        self, learner, session, family, event, evidence, *, kind="diagnostic", completed=False
+        self,
+        learner,
+        session,
+        family,
+        event,
+        evidence,
+        *,
+        kind="diagnostic",
+        completed=False,
+        question_key=None,
     ):
         """Record one classified attempt. Completed correct targeted practice also learns atomically."""
         if (
@@ -175,6 +190,8 @@ class MisconceptionTracer:
             added = self._record(
                 db, learner, session, family, kind + ":" + event, kind, evidence, p, post
             )
+            if added and question_key is not None:
+                remember_question(db, learner, family, question_key)
             if added and completed and kind == "practice" and evidence == "correct":
                 self._record(
                     db,

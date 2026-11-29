@@ -137,14 +137,15 @@ def test_live_review_and_practice(topic, family):
     lesson = build_lesson(ui.session_state["submission"]["question"])
     assert any(lesson.anchor.steps in item.value for item in ui.latex)
     click(ui, "Continue to practice")
+    example = ui.session_state["practice_item"].example
     assert family.reflection in [item.value for item in ui.markdown]
     ui.text_input(key="input_answer").set_value("My answer").run()
     assert ui.button[0].disabled
     ui.text_area(key="input_explanation").set_value("I checked my steps.").run()
     click(ui, "Save practice response")
-    assert ui.button[0].disabled and lesson.practice.steps in ui.latex[-1].value
+    assert ui.button[0].disabled and example.steps in ui.latex[-1].value
     ui.run()
-    assert ui.session_state["reflection"]["question_latex"] == lesson.practice.question
+    assert ui.session_state["reflection"]["question_latex"] == example.question
     ui.radio(key="page").set_value("Mathematical workspace").run()
     ui.text_area(key="input_attempt").set_value("A new attempt").run()
     click(ui, "Confirm question and attempt")

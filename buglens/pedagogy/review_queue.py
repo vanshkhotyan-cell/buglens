@@ -6,7 +6,7 @@ from fractions import Fraction
 import re
 
 from buglens.pedagogy.bkt_tracer import MisconceptionTracer
-from buglens.pedagogy.remediation import FAMILIES, Example, worked
+from buglens.pedagogy.remediation import FAMILIES, Example, X, worked
 
 
 def matches_answer(value, answer: str, *, equation=False) -> bool:
@@ -20,7 +20,17 @@ def matches_answer(value, answer: str, *, equation=False) -> bool:
     if compact.replace("^", "**") == canonical:
         return True
     if getattr(value, "free_symbols", None):
-        return compact == canonical.replace("**", "^").replace("*x", "x")
+        # Compare coefficients of bounded expanded quadratics without evaluating input.
+        compact = compact.replace("**", "^").replace("²", "^2")
+        term = r"(?:(?:\d{1,6}\*?)?x(?:\^2)?|\d{1,6})"
+        if not re.fullmatch(rf"[+-]?{term}(?:[+-]{term})*", compact):
+            return False
+        coefficients = [0, 0, 0]
+        for sign, body in re.findall(rf"([+-]?)({term})", compact):
+            degree = 2 if "^2" in body else int("x" in body)
+            coefficient = body.split("x")[0].rstrip("*")
+            coefficients[degree] += (-1 if sign == "-" else 1) * int(coefficient or "1")
+        return all(value.coeff(X, degree) == c for degree, c in enumerate(coefficients))
     if re.fullmatch(r"[+-]?\d{1,12}(?:/\d{1,12}|\.\d{1,12})?", compact):
         try:
             return Fraction(compact) == value

@@ -6,6 +6,7 @@ from collections import Counter
 import json
 import os
 from pathlib import Path
+from random import Random
 from tempfile import TemporaryDirectory
 from uuid import uuid4
 
@@ -16,7 +17,9 @@ from buglens.pedagogy.diagnostic_adapter import diagnose, log_coverage_gap, obse
 from buglens.pedagogy.diagnostic_fixtures import CASES
 from buglens.pedagogy.learner_progress import practice_metrics, remediation_indicators
 from buglens.pedagogy.live_replay import replay_attempt
-from buglens.pedagogy.remediation import build_lesson
+from buglens.pedagogy.practice_provider import issue_item
+from buglens.pedagogy.question_identity import fingerprint
+from buglens.pedagogy.remediation import FAMILIES, build_lesson
 from buglens.pedagogy.review_queue import classify, review_queue
 
 st.set_page_config(page_title="BugLens · InferenceX", page_icon="🔍", layout="wide")
@@ -64,6 +67,7 @@ def navigate(page):
 
 
 def invalidate():
+    new_practice()
     for key in (
         "evidence_viewed",
         "submission",
@@ -76,12 +80,6 @@ def invalidate():
         "demo_case",
         "active_case",
         "demo_result",
-        "reflection",
-        "answer",
-        "explanation",
-        "input_answer",
-        "input_explanation",
-        "practice_context",
     ):
         s.pop(key, None)
 
@@ -206,6 +204,7 @@ def workspace():
             type="primary",
             disabled=not (raw and attempt) or "submission" in s,
         ):
+            new_practice()
             s.submission = {
                 "id": uuid4().hex,
                 "source": source,
@@ -309,39 +308,92 @@ def review():
     st.button("Continue to practice", type="primary", on_click=navigate, args=(PRACTICE,))
 
 
+def new_practice():
+    for key in (
+        "practice_item",
+        "practice_family",
+        "practice_id",
+        "practice_label",
+        "practice_remediation",
+        "answer",
+        "explanation",
+        "input_answer",
+        "input_explanation",
+        "reflection",
+    ):
+        s.pop(key, None)
+
+
+def lesson_exclusions():
+    excluded = set()
+    if sub := s.get("submission"):
+        try:
+            excluded.add(fingerprint(sub["question"]))
+        except ValueError:
+            pass
+        if original := build_lesson(sub["question"]):
+            excluded.update(fingerprint(e.question) for e in (original.original, original.anchor))
+    return excluded
+
+
 def practice():
     st.title("Practice & reflection")
-    if not confirmed():
-        return
-    sub = s.submission
-    decision = s.get("diagnosis")
-    lesson = build_lesson(sub["question"], decision)
-    if lesson:
-        latex = lesson.practice.question
-        prompt = "Try this question using the same rule."
-        label = (
-            "Targeted practice" if lesson.replay else "Demonstration fixture · targeted practice"
+    if "practice_item" not in s:
+        rng = Random()
+        lesson = None
+        if s.get("diagnosis") and "submission" in s:
+            lesson = build_lesson(s.submission["question"], s.diagnosis)
+        db = store() if "learner" in s else None
+        if lesson and lesson.replay:
+            family = lesson.family
+            label = "Targeted practice · confirmed replay"
+        else:
+            observed = set()
+            if db:
+                observed = {
+                    e["family"]
+                    for e in db.history(s.learner)
+                    if e["evidence"] in ("correct", "bug")
+                }
+            if observed:
+                estimates = db.prior(s.learner).active
+                family = max(
+                    (f for f in FAMILIES if f.replay_id in observed),
+                    key=lambda f: estimates[f.replay_id],
+                )
+                label = "Practice selected from your provisional learner estimates"
+            else:
+                family = rng.choice(FAMILIES)
+                label = "General practice · neutral selection without a diagnosis"
+        excluded = lesson_exclusions()
+        if current := s.get("live_review_item"):
+            excluded.add(current.fingerprint)
+        s.practice_item = issue_item(
+            family,
+            excluded,
+            rng,
+            db=db,
+            learner=s.get("learner"),
+            guest_history=s.setdefault("guest_history", {}),
         )
-    else:
-        topic = sub["topic"] if sub["topic"] in BANK else "Fraction addition"
-        prompt, _, _, latex = BANK[topic]
-        label = "General practice · no targeted lesson available"
-    context = (sub["question"], sub["attempt"], label, latex)
-    if s.get("practice_context") != context:
-        for key in ("answer", "explanation", "input_answer", "input_explanation", "reflection"):
-            s.pop(key, None)
-        s.practice_context = context
+        s.practice_family = family
+        s.practice_label = label
+        s.practice_remediation = bool(lesson and lesson.replay)
+        s.practice_id = uuid4().hex
+    item = s.practice_item
+    if item is None:
+        st.info("No distinct verified question is available for this selection.")
+        st.button("Try another selection", on_click=new_practice)
+        return
+    example = item.example
     with st.container(key="math_canvas"):
-        st.caption(f"Verified authored practice bank · {label}")
-        st.subheader(prompt)
-        st.latex(latex)
-        if lesson:
-            st.write(lesson.family.reflection)
+        st.caption(f"{s.practice_label} · {item.source}")
+        st.subheader("Try this question")
+        st.latex(example.question)
+        st.write(s.practice_family.reflection)
     with st.container(border=True, key="response_card"):
-        if lesson and lesson.replay and "learner" in s:
-            st.caption(
-                "Your first saved answer counts toward learner memory. Use a number, fraction or expanded polynomial."
-            )
+        if "learner" in s:
+            st.caption("Your first saved answer to this question counts toward learner memory.")
         answer = field(st.text_input, "Practice answer", "answer", "", practice=True, max_chars=300)
         explanation = field(
             st.text_area,
@@ -357,32 +409,33 @@ def practice():
             type="primary",
             disabled=not (answer.strip() and explanation.strip()) or "reflection" in s,
         ):
-            if lesson and lesson.replay and "learner" in s:
+            outcome = classify(example, answer)
+            if "learner" in s:
                 store().observe(
                     s.learner,
                     s.memory_session,
-                    lesson.family.replay_id,
-                    sub["id"],
-                    classify(lesson.practice, answer),
+                    s.practice_family.replay_id,
+                    s.practice_id,
+                    outcome,
                     kind="practice",
-                    completed=True,
+                    completed=s.practice_remediation,
+                    question_key=item.fingerprint,
                 )
             s.reflection = {
-                "question_latex": latex,
+                "question_latex": example.question,
                 "answer": answer.strip(),
                 "explanation": explanation.strip(),
+                "outcome": outcome,
             }
             st.rerun()
         if "reflection" in s:
             st.success("Answer and self-explanation saved for this session.")
-            if lesson:
-                st.caption("Compare your reasoning with the verified solution.")
-                st.write(feedback(classify(lesson.practice, s.reflection["answer"])))
-                st.latex(lesson.practice.steps)
-            st.caption(
-                "Return to AI Tutor and change the question or attempt to start a new lesson."
-            )
+            st.write(feedback(s.reflection["outcome"]))
+            st.latex(example.steps)
+            st.button("Continue practice", on_click=new_practice)
             st.button("Choose next activity", on_click=navigate, args=(OVERVIEW,))
+        else:
+            st.button("Generate next question", on_click=new_practice)
 
 
 def response_controls(result, *, demo):
@@ -395,6 +448,7 @@ def response_controls(result, *, demo):
             if demo:
                 s.demo_result = updated
             else:
+                new_practice()
                 s.assessment = updated
                 s.diagnosis = updated.decision
                 s.probe = updated.selected
@@ -528,7 +582,7 @@ def performance(events):
     hits.metric("Correct practice responses", correct, border=True)
     rate.metric("Practice accuracy", f"{correct / attempts:.1%}" if attempts else "—", border=True)
     st.caption(
-        "Accuracy counts correct responses divided by practice responses classified as correct or a known rule error. Each submission contributes its first saved response."
+        "Accuracy counts correct responses divided by practice responses classified as correct or a known rule error. Each practice question contributes its first saved response."
     )
 
 
@@ -575,15 +629,40 @@ def review_items(db, learner, session, prefix):
     st.caption(
         "A successful remediation in an earlier session within 30 days brought the estimate below 0.5. No later observed rule error followed it. The current estimate is between 0.15 and 0.40, and this family has no review this session."
     )
-    st.latex(item.example.question)
     key = f"{prefix}_{session}_{item.family}"
+    cache = prefix + "_review_item"
+    excluded = lesson_exclusions() if prefix == "live" else set()
+    if s.get(prefix + "_review_key") != key or (s.get(cache) and s[cache].fingerprint in excluded):
+        if prefix == "live" and s.get("practice_item"):
+            excluded.add(s.practice_item.fingerprint)
+        family = next(f for f in FAMILIES if f.replay_id == item.family)
+        s[cache] = issue_item(family, excluded, Random(), db=db, learner=learner)
+        s[prefix + "_review_key"] = key
+    selected = s[cache]
+    if selected is None:
+        st.info("No fresh verified review is available. This family remains eligible.")
+        if st.button("Retry review selection", key=key + "_retry"):
+            s.pop(prefix + "_review_key", None)
+            st.rerun()
+        return
+    st.caption(selected.source)
+    st.latex(selected.example.question)
+    key += "_" + selected.fingerprint
     response = st.text_input("Review answer", key=key, max_chars=100)
     if st.button("Submit review", key=key + "_submit", disabled=not response.strip()):
-        outcome = classify(item.example, response)
-        if db.observe(learner, session, item.family, key, outcome, kind="review"):
+        outcome = classify(selected.example, response)
+        if db.observe(
+            learner,
+            session,
+            item.family,
+            key,
+            outcome,
+            kind="review",
+            question_key=selected.fingerprint,
+        ):
             s[prefix + "_review_feedback"] = (
                 f"{item.family} · {feedback(outcome)}",
-                item.example.steps,
+                selected.example.steps,
             )
         st.rerun()
 
