@@ -23,7 +23,12 @@ class ReplayOutput:
     applicable: bool
     predicted_expression: str | None
     trace_steps: tuple[str, ...]
-
+@dataclass(frozen=True)
+class CompositeReplayOutput:
+    bug_ids: tuple[BugID, ...]
+    applicable: bool
+    predicted_expression: str | None
+    trace_steps: tuple[str, ...]
 
 class EquivalenceStatus(str, Enum):
     EQUIVALENT = "equivalent"

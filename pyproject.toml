@@ -30,6 +30,7 @@ dependencies = [
     "scikit-learn",
     "tqdm",
     "typer",
+    "sympy==1.14.0",
 ]
 requires-python = ">=3.12"
 

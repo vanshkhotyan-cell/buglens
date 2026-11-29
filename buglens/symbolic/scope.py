@@ -28,11 +28,23 @@ def walk(node):
 
 def check_fraction_add(node):
 
-    return (
+    if not (
         isinstance(node, BinOp)
         and node.op == "+"
         and isinstance(node.left, Frac)
-        and isinstance(node.right, Frac)
+    ):
+        return False
+
+    # Normal fraction addition
+    if isinstance(node.right, Frac):
+        return True
+
+    # Composite: fraction + fraction * fraction
+    return (
+        isinstance(node.right, BinOp)
+        and node.right.op == "*"
+        and isinstance(node.right.left, Frac)
+        and isinstance(node.right.right, Frac)
     )
 
 
