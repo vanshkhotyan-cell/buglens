@@ -1,0 +1,41 @@
+{
+  "requests": 3000,
+  "generator": {
+    "rolling": {
+      "requests": 1500,
+      "issued": 1059,
+      "unique": 840,
+      "invalid": 103,
+      "duplicates": 15041,
+      "correct": 1059,
+      "target": 1059,
+      "rivals_excluded": 1059,
+      "fallback": 0,
+      "unavailable": 441
+    },
+    "strict": {
+      "requests": 1500,
+      "issued": 884,
+      "unique": 884,
+      "invalid": 103,
+      "duplicates": 20314,
+      "correct": 884,
+      "target": 884,
+      "rivals_excluded": 884,
+      "fallback": 0,
+      "unavailable": 616
+    }
+  },
+  "checks_passed": 15,
+  "checks": 15,
+  "synthetic_pilot": {
+    "rows": 4,
+    "complete": 3,
+    "incomplete": 1,
+    "mean_change": 0.06666666666666664,
+    "ci95": [
+      -0.20000000000000007,
+      0.20000000000000004
+    ]
+  }
+}

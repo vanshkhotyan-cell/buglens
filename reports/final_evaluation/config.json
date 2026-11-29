@@ -1,0 +1,86 @@
+{
+  "schema": 1,
+  "requests_per_cell": 100,
+  "generator_seed": 8100,
+  "seeds": [
+    17,
+    41
+  ],
+  "cohort": 24,
+  "sessions": 5,
+  "budget": 3,
+  "draws": 1000,
+  "bootstrap_seed": 504,
+  "scenarios": {
+    "baseline": {},
+    "lower_initial": {
+      "initial": 0.3
+    },
+    "lower_learning": {
+      "learn": 0.16
+    },
+    "higher_relapse": {
+      "relapse": 0.12
+    },
+    "higher_slip": {
+      "slip": 0.22
+    },
+    "higher_accidental": {
+      "accidental_correct": 0.25
+    },
+    "noisy_responses": {
+      "slip": 0.22,
+      "accidental_correct": 0.25
+    }
+  },
+  "population_defaults": {
+    "initial": 0.5,
+    "learn": 0.32,
+    "relapse": 0.04,
+    "concentration": 15,
+    "slip": 0.1,
+    "accidental_correct": 0.12
+  },
+  "tutor": {
+    "initial": 0.5,
+    "s_bug": 0.1,
+    "g_bug": 0.1,
+    "p_learn": 0.3,
+    "p_relapse": 0.05
+  },
+  "source_hashes": {
+    "experiments/final_generator.py": "d035f6c817608553868babe073d830c480b0b03d9fa7974b7a9b2ce8f754ad7f",
+    "experiments/final_simulation.py": "b7edd3220a0690ec22a371664d39cdfa4b750c15999f9f481cfb314a09e3b98c",
+    "experiments/run_final_evaluation.py": "19e33ccc85abc94618e3ea22d8156bac9cf9038ec512e1e62f44f58601a1246e",
+    "experiments/pilot_analysis.py": "c265a91dea46b421e3df3ed3cbfd21b96757fbb279835bf3235bac279cbf0cb5",
+    "experiments/fixtures/synthetic_paired_scores.csv": "4d339bafb7607c4dd983701cb6b362e821b2bc412f99467574d1cd38a56c5d17",
+    "experiments/sim_learners.py": "1c3fad095e303115b57912beff0d1a051a0e35e045b4feb7a67a71cddedfa4ae",
+    "buglens/pedagogy/practice_provider.py": "56223bd6317ce36dd8950fbef4e1d49fadac4cc98bf8347944d8ee223bf68fa9",
+    "buglens/pedagogy/adaptive_policy.py": "f9399de4e94c548fdfff762a1ef537393a26f877052f894151ddaec104a6273e",
+    "buglens/pedagogy/review_queue.py": "ce169fc012da3de5516915a818c13b3180f34aca2dc20aa051f02846fe85fefb",
+    "buglens/pedagogy/bkt_tracer.py": "eb76ab91dc2348b9c932aeed6849c69c575c6d89773515f424083f2affa6d147",
+    "uv.lock": "08bf20f2696c300a8c7c47f4be871f5783587b131141a34153cfa89d70c42254"
+  },
+  "revision": "2924b78f17b1c9f7bb9f765ced1f575b7cfd08a9",
+  "working_tree": [
+    " M app/streamlit_app.py",
+    "?? buglens/final_evidence.py",
+    "?? experiments/final_generator.py",
+    "?? experiments/final_simulation.py",
+    "?? experiments/fixtures/",
+    "?? experiments/pilot_analysis.py",
+    "?? experiments/run_final_evaluation.py",
+    "?? reports/final_evaluation/",
+    "?? tests/test_final_evaluation.py"
+  ],
+  "python": "3.12.16",
+  "platform": "macOS-26.4.1-arm64-arm-64bit",
+  "dependencies": {
+    "numpy": "2.5.5",
+    "sympy": "1.14.0",
+    "pandas": "3.1.1",
+    "matplotlib": "3.11.2",
+    "streamlit": "1.67.0"
+  },
+  "lock_sha256": "08bf20f2696c300a8c7c47f4be871f5783587b131141a34153cfa89d70c42254"
+}

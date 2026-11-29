@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections import Counter
+from io import BytesIO
 import json
 import os
 from pathlib import Path
@@ -10,8 +11,10 @@ from random import Random
 from tempfile import TemporaryDirectory
 from uuid import uuid4
 
+import pandas as pd
 import streamlit as st
 
+from buglens.final_evidence import SOURCES, digest, load_bundle
 from buglens.pedagogy.adaptive_policy import NAMES, band_for, recommend
 from buglens.pedagogy.bkt_tracer import DEFAULT_DB, MisconceptionTracer
 from buglens.pedagogy.diagnostic_adapter import diagnose, log_coverage_gap, observe
@@ -844,8 +847,70 @@ def queue_page():
     review_items(*active_memory(), "live")
 
 
+def final_research():
+    root = Path(__file__).resolve().parents[1]
+    try:
+        cfg, blobs = load_bundle(root / "reports/final_evaluation")
+        frames = {
+            name: pd.read_csv(BytesIO(blobs[name + ".csv"]))
+            for name in ("generator", "policy", "simulation", "sensitivity")
+        }
+        counts = frames["generator"].groupby("mode")[["requests", "issued", "unavailable"]].sum()
+        scenarios = frames["simulation"]["scenario"].unique()
+        st.caption(
+            f"Version {cfg['schema']} · revision {cfg['revision'][:10]} · seeds {cfg['seeds']} · {cfg['cohort']} matched profiles per seed"
+        )
+        if any(cfg["source_hashes"].get(p) != digest(root / p) for p in SOURCES):
+            st.warning("Saved results use an earlier evaluation configuration or source revision.")
+    except (OSError, ValueError, KeyError, TypeError, AttributeError, IndexError):
+        st.info(
+            "Final evaluation unavailable or incomplete. Run python -m experiments.run_final_evaluation."
+        )
+        return
+    st.subheader("Generator reliability")
+    st.dataframe(counts)
+    st.subheader("Question diversity and difficulty coverage")
+    st.image(blobs["diversity.png"])
+    st.dataframe(frames["generator"], hide_index=True)
+    st.subheader("Adaptive policy behavior")
+    st.dataframe(frames["policy"], hide_index=True)
+    scenario = st.selectbox("Final synthetic scenario", scenarios)
+    st.subheader("Synthetic learner comparison, learning gain and recurrence")
+    st.dataframe(
+        frames["simulation"].loc[frames["simulation"]["scenario"] == scenario], hide_index=True
+    )
+    st.subheader("Sensitivity and paired uncertainty")
+    st.image(blobs["synthetic_gain.png"])
+    st.dataframe(
+        frames["sensitivity"].loc[frames["sensitivity"]["scenario"] == scenario], hide_index=True
+    )
+    st.subheader("Evaluation limitations")
+    st.write(
+        "The binary simulator has no difficulty-dependent response model. Generator exhaustion is measured separately. No human efficacy or new held-out diagnostic accuracy was measured."
+    )
+    with st.expander("Experiment configuration"):
+        st.json({k: v for k, v in cfg.items() if k != "working_tree"})
+    for name in ("report.md", "generator.csv", "policy.csv", "simulation.csv", "sensitivity.csv"):
+        st.download_button(
+            "Download " + name,
+            blobs[name],
+            file_name=name,
+            mime="text/markdown" if name.endswith(".md") else "text/csv",
+        )
+
+
 def research():
     st.title("Research analytics")
+    if (
+        st.radio(
+            "Research study",
+            ["Original simulated study", "Final engineering evaluation"],
+            horizontal=True,
+        )
+        == "Final engineering evaluation"
+    ):
+        final_research()
+        return
     st.caption("Phase 5 · Simulated learner study")
     directory = Path(__file__).resolve().parents[1] / "reports" / "simulation"
     try:

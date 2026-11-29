@@ -75,3 +75,7 @@ Before publication, review new files as well as tracked diffs. If remote tips ch
 ### Phase 10 learner memory
 
 The learner dashboard, review queue and practice provider share the learner-scoped tracer. See [Learner memory and revision](learner_memory_and_revision.md) for reconstruction, verification and privacy boundaries. Any conversion of independent family estimates into a categorical diagnostic prior requires an explicit joint modeling decision. The diagnostic adapter and published simulation results retain their existing contracts.
+
+### Phase 11 research handoff
+
+Run the separate final evaluation using [the reproduction guide](research_reproduction_guide.md). The original Midway artifacts and team-owned inference pipeline retain their original provenance. The [methodology](final_evaluation_methodology.md) documents which claims the generated artifacts support, including template exhaustion and inconclusive paired comparisons.
