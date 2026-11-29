@@ -93,7 +93,7 @@ def test_live_contract(family):
 
 def test_structure_and_coincident_rules():
     assert build_lesson("1/2 + 1/2").original.question == r"\frac{1}{2}+\frac{1}{2}"
-    assert build_lesson("1/2 + 1/2").anchor.wrong == r"\frac{2}{4}"
+    assert build_lesson("1/2 + 1/2").original.wrong == r"\frac{2}{4}"
     assert build_lesson("0+2*3", decision(FAMILIES[2])) is None
     assert build_lesson("0+2*3").anchor.value != build_lesson("0+2*3").anchor.wrong_value
 
@@ -119,26 +119,33 @@ def click(ui, label):
         )
     ),
 )
-def test_fixture_review_and_practice(topic, family):
+def test_live_review_and_practice(topic, family):
+    answer = {
+        "B1_FRAC_ADD": "3/7",
+        "B2_BINOM_SQ": "x^2+9",
+        "B3_NO_PREC": "0",
+        "B4_NEG_BRACKET": "0",
+        "B5_TRANSP_SIGN": "10",
+    }[family.id]
     ui = AppTest.from_file(str(APP)).run()
     ui.selectbox(key="input_bank_topic").set_value(topic).run()
-    ui.text_area(key="input_attempt").set_value("My working").run()
+    ui.text_area(key="input_attempt").set_value(answer).run()
     click(ui, "Confirm question and attempt")
     click(ui, "Open reasoning review")
-    assert "Demonstration fixture" in ui.info[0].value
-    assert ui.code[0].value == "My working"
-    assert all(m.value == "Pending" for m in ui.metric)
+    assert ui.session_state["diagnosis"].action == "TEACH"
+    assert ui.code[0].value == answer
     lesson = build_lesson(ui.session_state["submission"]["question"])
     assert any(lesson.anchor.steps in item.value for item in ui.latex)
     click(ui, "Continue to practice")
+    example = ui.session_state["practice_item"].example
     assert family.reflection in [item.value for item in ui.markdown]
     ui.text_input(key="input_answer").set_value("My answer").run()
     assert ui.button[0].disabled
     ui.text_area(key="input_explanation").set_value("I checked my steps.").run()
     click(ui, "Save practice response")
-    assert ui.button[0].disabled and lesson.practice.steps in ui.latex[-1].value
+    assert ui.button[0].disabled and example.steps in ui.latex[-1].value
     ui.run()
-    assert ui.session_state["reflection"]["question_latex"] == lesson.practice.question
+    assert ui.session_state["reflection"]["question_latex"] == example.question
     ui.radio(key="page").set_value("Mathematical workspace").run()
     ui.text_area(key="input_attempt").set_value("A new attempt").run()
     click(ui, "Confirm question and attempt")

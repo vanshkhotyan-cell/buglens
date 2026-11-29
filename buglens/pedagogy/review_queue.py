@@ -6,29 +6,44 @@ from fractions import Fraction
 import re
 
 from buglens.pedagogy.bkt_tracer import MisconceptionTracer
-from buglens.pedagogy.remediation import FAMILIES, Example, worked
+from buglens.pedagogy.remediation import FAMILIES, Example, X, worked
+
+
+def matches_answer(value, answer: str, *, equation=False) -> bool:
+    """Match a bounded number or canonical expanded polynomial without evaluating text."""
+    if len(answer) > 100 or re.search(r"\d\s+\d", answer):
+        return False
+    compact = answer.strip().lower().replace(" ", "").replace("−", "-")
+    if equation:
+        compact = compact.removeprefix("x=")
+    canonical = str(value).replace(" ", "")
+    if compact.replace("^", "**") == canonical:
+        return True
+    if getattr(value, "free_symbols", None):
+        # Compare coefficients of bounded expanded quadratics without evaluating input.
+        compact = compact.replace("**", "^").replace("²", "^2")
+        term = r"(?:(?:\d{1,6}\*?)?x(?:\^2)?|\d{1,6})"
+        if not re.fullmatch(rf"[+-]?{term}(?:[+-]{term})*", compact):
+            return False
+        coefficients = [0, 0, 0]
+        for sign, body in re.findall(rf"([+-]?)({term})", compact):
+            degree = 2 if "^2" in body else int("x" in body)
+            coefficient = body.split("x")[0].rstrip("*")
+            coefficients[degree] += (-1 if sign == "-" else 1) * int(coefficient or "1")
+        return all(value.coeff(X, degree) == c for degree, c in enumerate(coefficients))
+    if re.fullmatch(r"[+-]?\d{1,12}(?:/\d{1,12}|\.\d{1,12})?", compact):
+        try:
+            return Fraction(compact) == value
+        except ZeroDivisionError:
+            pass
+    return False
 
 
 def classify(example: Example, answer: str) -> str:
-    """Bounded exact numeric or canonical polynomial input. Never evaluate student text."""
-    if re.search(r"\d\s+\d", answer):
-        return "other"
-    compact = answer.strip().lower().replace(" ", "").replace("−", "-")
-    compact = compact.removeprefix("x=") if "=" in example.question else compact
-    if not compact or len(compact) > 100 or example.value == example.wrong_value:
-        return "other"
-    for label, value in (("correct", example.value), ("bug", example.wrong_value)):
-        if compact.replace("^", "**") == str(value).replace(" ", ""):
-            return label
-        if value.free_symbols:
-            if compact == str(value).replace(" ", "").replace("**", "^").replace("*x", "x"):
+    if example.value != example.wrong_value:
+        for label, value in (("correct", example.value), ("bug", example.wrong_value)):
+            if matches_answer(value, answer, equation="=" in example.question):
                 return label
-        elif re.fullmatch(r"[+-]?\d{1,12}(?:/\d{1,12}|\.\d{1,12})?", compact):
-            try:
-                if Fraction(compact) == Fraction(int(value.p), int(value.q)):
-                    return label
-            except ZeroDivisionError:
-                pass
     return "other"
 
 

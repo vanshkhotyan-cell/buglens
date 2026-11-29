@@ -29,7 +29,7 @@ def test_full_session(ui):
     assert button(ui, "Confirm question and attempt").disabled
     button(ui, "Open reasoning review").click().run()
     assert ui.code[0].value == "3/7"
-    assert all(metric.value == "Pending" for metric in ui.metric)
+    assert ui.session_state["diagnosis"].action == "TEACH"
     button(ui, "Continue to practice").click().run()
     ui.text_input(key="input_answer").set_value("9/10").run()
     ui.text_area(key="input_explanation").set_value("   ").run()
