@@ -58,14 +58,52 @@ def check_binomial_square(node):
     )
 
 
+def flatten_precedence_chain(node):
+
+    # Fractions remain individual operands
+    if isinstance(node, Frac):
+        return [node]
+
+    # Flatten arithmetic expressions
+    if isinstance(node, BinOp) and node.op in ("+", "-", "*", "/"):
+
+        return (
+            flatten_precedence_chain(node.left)
+            + [node.op]
+            + flatten_precedence_chain(node.right)
+        )
+
+    return [node]
+
+
 def check_precedence(nodes):
 
-    operators = {node.op for node in nodes if isinstance(node, BinOp)}
+    for node in nodes:
 
-    has_addition = bool(operators & {"+", "-"})
-    has_multiplication = bool(operators & {"*", "/"})
+        if not isinstance(node, BinOp):
+            continue
 
-    return has_addition and has_multiplication
+        if node.op not in ("+", "-", "*", "/"):
+            continue
+
+        parts = flatten_precedence_chain(node)
+
+        operators = [
+            parts[i]
+            for i in range(1, len(parts), 2)
+        ]
+
+        low_seen = False
+
+        for op in operators:
+
+            if op in ("+", "-"):
+                low_seen = True
+
+            elif op in ("*", "/") and low_seen:
+                return True
+
+    return False
 
 
 def check_negative_distribution(nodes):
@@ -104,14 +142,38 @@ def check_transposition(node):
     if not isinstance(node, EqNode):
         return False
 
+    # Normal transposition pattern
     for side, other_side in ((node.lhs, node.rhs), (node.rhs, node.lhs)):
-        if isinstance(side, BinOp) and side.op in ("+", "-") and is_constant(other_side):
-            variable_constant = isinstance(side.left, Var) and is_constant(side.right)
 
-            constant_variable = is_constant(side.left) and isinstance(side.right, Var)
+        if isinstance(side, BinOp) and side.op in ("+", "-") and is_constant(other_side):
+
+            variable_constant = (
+                isinstance(side.left, Var)
+                and is_constant(side.right)
+            )
+
+            constant_variable = (
+                is_constant(side.left)
+                and isinstance(side.right, Var)
+            )
 
             if variable_constant or constant_variable:
                 return True
+
+    # Composite B4 + B5 pattern: a - (b - x) = c
+    lhs = node.lhs
+
+    if (
+        isinstance(lhs, BinOp)
+        and lhs.op == "-"
+        and is_constant(lhs.left)
+        and isinstance(lhs.right, BinOp)
+        and lhs.right.op == "-"
+        and is_constant(lhs.right.left)
+        and isinstance(lhs.right.right, Var)
+        and is_constant(node.rhs)
+    ):
+        return True
 
     return False
 

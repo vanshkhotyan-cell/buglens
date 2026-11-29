@@ -364,12 +364,10 @@ def apply_no_prec(node):
 def apply_neg_bracket(node):
 
     bug_id = BugID.B4_NEG_BRACKET
-
     faulty_result = None
     traces = []
 
-    # Example: -(a-b)
-
+    # Existing case: -(a-b)
     if (
         isinstance(node, Neg)
         and isinstance(node.child, BinOp)
@@ -377,7 +375,6 @@ def apply_neg_bracket(node):
     ):
 
         inside = node.child
-
         a = inside.left
         b = inside.right
 
@@ -393,8 +390,7 @@ def apply_neg_bracket(node):
             f"Kept second term unchanged: {display(b)}"
         ])
 
-    # Example: 10-(4-1)
-
+    # Existing case: 10-(4-1)
     elif (
         isinstance(node, BinOp)
         and node.op == "-"
@@ -405,11 +401,7 @@ def apply_neg_bracket(node):
         a = node.right.left
         b = node.right.right
 
-        first_step = BinOp(
-            "-",
-            node.left,
-            a
-        )
+        first_step = BinOp("-", node.left, a)
 
         faulty_result = BinOp(
             node.right.op,
@@ -423,26 +415,49 @@ def apply_neg_bracket(node):
             f"Kept second term sign unchanged: {display(b)}"
         ])
 
-    if faulty_result is None:
+    # Composite case: a-(b-x)=c
+    elif (
+        isinstance(node, EqNode)
+        and isinstance(node.lhs, BinOp)
+        and node.lhs.op == "-"
+        and isinstance(node.lhs.right, BinOp)
+        and node.lhs.right.op == "-"
+        and isinstance(node.lhs.right.right, Var)
+    ):
+
+        a = evaluate_numeric(node.lhs.left)
+        b = evaluate_numeric(node.lhs.right.left)
+        c = evaluate_numeric(node.rhs)
+
+        # Faulty equation: a-b-x=c
+        # Therefore faulty x = a-b-c
+        result = a - b - c
+
+        traces.extend([
+            f"Detected composite negative bracket: {display(node)}",
+            "Incorrectly kept the inner variable sign negative.",
+            f"Faulty predicted value: {result}"
+        ])
 
         return ReplayOutput(
-            bug_id, False, None, ()
+            bug_id,
+            True,
+            str(result),
+            tuple(traces)
         )
+
+    if faulty_result is None:
+        return ReplayOutput(bug_id, False, None, ())
 
     result = predicted_value(faulty_result)
 
-    traces.append(
-        f"Predicted faulty answer: {result}"
-    )
+    traces.append(f"Predicted faulty answer: {result}")
 
     return ReplayOutput(
         bug_id,
         True,
         result,
-        tuple(traces)
-    )
-
-
+        tuple(traces))
 # ==========================================
 # B5: TRANSPOSITION SIGN ERROR
 # ==========================================
@@ -452,49 +467,62 @@ def apply_transp_sign(node):
     bug_id = BugID.B5_TRANSP_SIGN
 
     if not isinstance(node, EqNode):
-
-        return ReplayOutput(
-            bug_id, False, None, ()
-        )
+        return ReplayOutput(bug_id, False, None, ())
 
     left = node.lhs
     right = node.rhs
 
-    if not isinstance(left, BinOp):
+    # Composite case: a-(b-x)=c
+    if (
+        isinstance(left, BinOp)
+        and left.op == "-"
+        and isinstance(left.right, BinOp)
+        and left.right.op == "-"
+        and isinstance(left.right.right, Var)
+    ):
 
-        return ReplayOutput(
-            bug_id, False, None, ()
+        try:
+            a = evaluate_numeric(left.left)
+            b = evaluate_numeric(left.right.left)
+            c = evaluate_numeric(right)
+
+        except (ValueError, ZeroDivisionError, TypeError):
+            return ReplayOutput(bug_id, False, None, ())
+
+        # Correct simplification: x + (a-b) = c
+        # Faulty transposition: x = c + (a-b)
+        result = c + a - b
+
+        traces = (
+            f"Detected composite equation: {display(node)}",
+            "Simplified the bracket correctly.",
+            "Moved the constant without changing its sign.",
+            f"Faulty predicted value: {result}"
         )
 
-    if left.op not in ("+", "-"):
-
         return ReplayOutput(
-            bug_id, False, None, ()
+            bug_id,
+            True,
+            str(result),
+            traces
         )
+
+    # Existing normal transposition case
+    if not isinstance(left, BinOp) or left.op not in ("+", "-"):
+        return ReplayOutput(bug_id, False, None, ())
 
     if not isinstance(left.left, Var):
-
-        return ReplayOutput(
-            bug_id, False, None, ()
-        )
+        return ReplayOutput(bug_id, False, None, ())
 
     try:
-
         evaluate_numeric(left.right)
         evaluate_numeric(right)
 
     except (ValueError, ZeroDivisionError, TypeError):
-
-        return ReplayOutput(
-            bug_id, False, None, ()
-        )
+        return ReplayOutput(bug_id, False, None, ())
 
     variable = left.left
     constant = left.right
-
-    # Faulty rule:
-    # x + 3 = 7 becomes x = 7 + 3
-    # x - 3 = 7 becomes x = 7 - 3
 
     faulty_result = BinOp(
         left.op,
@@ -514,10 +542,7 @@ def apply_transp_sign(node):
         bug_id,
         True,
         result,
-        traces
-    )
-
-
+        traces)
 # ==========================================
 # OPERATOR REGISTRY
 # ==========================================
