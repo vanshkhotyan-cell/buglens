@@ -16,21 +16,28 @@ classifiers = [
     "License :: OSI Approved :: MIT License"
 ]
 dependencies = [
+    "dagshub>=0.7.3",
+    "dvc>=3.67.1",
+    "dvc-s3>=3.3.0",
+    "fastapi>=0.165.0",
     "ipython",
     "jupyterlab",
     "loguru",
     "matplotlib",
+    "mlflow>=3.18.0",
     "notebook",
     "numpy",
     "pandas",
     "pip",
     "pytest",
     "python-dotenv",
+    "pyyaml>=6.0.4",
     "ruff",
     "scikit-learn",
     "tqdm",
     "typer",
     "sympy==1.14.0",
+    "uvicorn>=0.54.0",
 ]
 requires-python = ">=3.12"
 
@@ -54,5 +61,6 @@ docstring-code-format = true
 
 [dependency-groups]
 dev = [
+    "httpx>=0.28.1",
     "pre-commit>=4.7.0",
 ]
