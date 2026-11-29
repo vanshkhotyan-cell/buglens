@@ -572,6 +572,7 @@ requires-dist = [
     { name = "ruff" },
     { name = "scikit-learn" },
     { name = "streamlit", specifier = ">=1.67.0" },
+    { name = "sympy", specifier = "==1.14.0" },
     { name = "sympy", specifier = ">=1.14.0" },
     { name = "tqdm" },
     { name = "typer" },
