@@ -38,6 +38,7 @@ dependencies = [
     "sympy>=1.14.0",
     "tqdm",
     "typer",
+    "sympy==1.14.0",
     "uvicorn>=0.54.0",
 ]
 requires-python = ">=3.12"
