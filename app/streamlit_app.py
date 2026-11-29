@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
+from collections import Counter
 import json
 import os
 from pathlib import Path
+from random import Random
 from tempfile import TemporaryDirectory
 from uuid import uuid4
 
@@ -13,7 +15,11 @@ import streamlit as st
 from buglens.pedagogy.bkt_tracer import DEFAULT_DB, MisconceptionTracer
 from buglens.pedagogy.diagnostic_adapter import diagnose, log_coverage_gap, observe
 from buglens.pedagogy.diagnostic_fixtures import CASES
-from buglens.pedagogy.remediation import build_lesson
+from buglens.pedagogy.learner_progress import practice_metrics, remediation_indicators
+from buglens.pedagogy.live_replay import replay_attempt
+from buglens.pedagogy.practice_provider import issue_item
+from buglens.pedagogy.question_identity import fingerprint
+from buglens.pedagogy.remediation import FAMILIES, build_lesson
 from buglens.pedagogy.review_queue import classify, review_queue
 
 st.set_page_config(page_title="BugLens · InferenceX", page_icon="🔍", layout="wide")
@@ -38,13 +44,19 @@ TEMPLATES = [
     "Bracket subtraction",
     "Equation",
 ]
-PAGES = [
-    "Mathematical workspace",
-    "Reasoning review",
-    "Practice & reflection",
-    "Learner profile",
-    "Research analytics",
-]
+TUTOR, EVIDENCE, PRACTICE = "Mathematical workspace", "Reasoning review", "Practice & reflection"
+OVERVIEW, PROGRESS, QUEUE = "Overview", "My Progress", "Review Queue"
+JUDGE, RESEARCH = "Judge Console", "Research analytics"
+DESTINATIONS = {
+    OVERVIEW: OVERVIEW,
+    TUTOR: "AI Tutor",
+    EVIDENCE: "Reasoning Review",
+    PRACTICE: "Adaptive Practice",
+    PROGRESS: PROGRESS,
+    QUEUE: QUEUE,
+    JUDGE: JUDGE,
+    RESEARCH: "Research Analytics",
+}
 s = st.session_state
 
 st.html(Path(__file__).with_name("workspace.css"))
@@ -55,21 +67,19 @@ def navigate(page):
 
 
 def invalidate():
+    new_practice()
     for key in (
+        "evidence_viewed",
         "submission",
+        "replay_message",
         "diagnosis",
         "probe",
         "assessment",
         "replay_outputs",
         "probe_bank",
         "demo_case",
+        "active_case",
         "demo_result",
-        "reflection",
-        "answer",
-        "explanation",
-        "input_answer",
-        "input_explanation",
-        "practice_context",
     ):
         s.pop(key, None)
 
@@ -131,6 +141,9 @@ def guided_question(topic):
 
 def workspace():
     st.title("Mathematical workspace")
+    st.caption(
+        "AI Tutor · Choose a question, preview your working, then confirm it for live replay."
+    )
     with st.container(key="question_controls"):
         source = field(
             st.radio,
@@ -181,7 +194,7 @@ def workspace():
             "",
             max_chars=1500,
             label_visibility="collapsed",
-            placeholder="Write the steps you took, including your final answer.",
+            placeholder="For live diagnosis, enter a final number, fraction or expanded polynomial.",
         ).strip()
         if attempt:
             st.caption("Attempt preview")
@@ -191,7 +204,7 @@ def workspace():
             type="primary",
             disabled=not (raw and attempt) or "submission" in s,
         ):
-            # Raw handoff for a future parser. Only authored or integer-built LaTeX is rendered.
+            new_practice()
             s.submission = {
                 "id": uuid4().hex,
                 "source": source,
@@ -200,19 +213,20 @@ def workspace():
                 "latex": latex,
                 "attempt": attempt,
             }
+            s.replay_outputs, s.probe_bank, s.replay_message = replay_attempt(raw, attempt)
             if build_lesson(raw) is None:
                 log_coverage_gap()
             st.rerun()
         if "submission" in s:
             st.success("Attempt confirmed for this session.")
-            st.button("Open reasoning review", on_click=navigate, args=(PAGES[1],))
+            st.button("Open reasoning review", on_click=navigate, args=(EVIDENCE,))
 
 
 def confirmed():
     if "submission" in s:
         return True
     st.info("Confirm a question and attempt in the mathematical workspace to continue.")
-    st.button("Open workspace", on_click=navigate, args=(PAGES[0],))
+    st.button("Open workspace", on_click=navigate, args=(TUTOR,))
     return False
 
 
@@ -220,9 +234,16 @@ def review():
     st.title("Reasoning review")
     if not confirmed():
         return
+    s.evidence_viewed = True
     sub = s.submission
     decision = s.get("diagnosis")
     lesson = build_lesson(sub["question"], decision)
+    if message := s.get("replay_message"):
+        st.caption(message)
+    if decision:
+        st.caption(
+            f"Policy {decision.action} · highest misconception probability {decision.confidence:.3f}"
+        )
     if decision and decision.action == "PROBE":
         st.subheader("Follow-up question")
         probe = s.get("probe")
@@ -284,42 +305,95 @@ def review():
             st.caption(
                 "A verified correction requires a supported question and an eligible teaching decision when a diagnosis is available."
             )
-    st.button("Continue to practice", type="primary", on_click=navigate, args=(PAGES[2],))
+    st.button("Continue to practice", type="primary", on_click=navigate, args=(PRACTICE,))
+
+
+def new_practice():
+    for key in (
+        "practice_item",
+        "practice_family",
+        "practice_id",
+        "practice_label",
+        "practice_remediation",
+        "answer",
+        "explanation",
+        "input_answer",
+        "input_explanation",
+        "reflection",
+    ):
+        s.pop(key, None)
+
+
+def lesson_exclusions():
+    excluded = set()
+    if sub := s.get("submission"):
+        try:
+            excluded.add(fingerprint(sub["question"]))
+        except ValueError:
+            pass
+        if original := build_lesson(sub["question"]):
+            excluded.update(fingerprint(e.question) for e in (original.original, original.anchor))
+    return excluded
 
 
 def practice():
     st.title("Practice & reflection")
-    if not confirmed():
-        return
-    sub = s.submission
-    decision = s.get("diagnosis")
-    lesson = build_lesson(sub["question"], decision)
-    if lesson:
-        latex = lesson.practice.question
-        prompt = "Try this question using the same rule."
-        label = (
-            "Targeted practice" if lesson.replay else "Demonstration fixture · targeted practice"
+    if "practice_item" not in s:
+        rng = Random()
+        lesson = None
+        if s.get("diagnosis") and "submission" in s:
+            lesson = build_lesson(s.submission["question"], s.diagnosis)
+        db = store() if "learner" in s else None
+        if lesson and lesson.replay:
+            family = lesson.family
+            label = "Targeted practice · confirmed replay"
+        else:
+            observed = set()
+            if db:
+                observed = {
+                    e["family"]
+                    for e in db.history(s.learner)
+                    if e["evidence"] in ("correct", "bug")
+                }
+            if observed:
+                estimates = db.prior(s.learner).active
+                family = max(
+                    (f for f in FAMILIES if f.replay_id in observed),
+                    key=lambda f: estimates[f.replay_id],
+                )
+                label = "Practice selected from your provisional learner estimates"
+            else:
+                family = rng.choice(FAMILIES)
+                label = "General practice · neutral selection without a diagnosis"
+        excluded = lesson_exclusions()
+        if current := s.get("live_review_item"):
+            excluded.add(current.fingerprint)
+        s.practice_item = issue_item(
+            family,
+            excluded,
+            rng,
+            db=db,
+            learner=s.get("learner"),
+            guest_history=s.setdefault("guest_history", {}),
         )
-    else:
-        topic = sub["topic"] if sub["topic"] in BANK else "Fraction addition"
-        prompt, _, _, latex = BANK[topic]
-        label = "General practice · no targeted lesson available"
-    context = (sub["question"], sub["attempt"], label, latex)
-    if s.get("practice_context") != context:
-        for key in ("answer", "explanation", "input_answer", "input_explanation", "reflection"):
-            s.pop(key, None)
-        s.practice_context = context
+        s.practice_family = family
+        s.practice_label = label
+        s.practice_remediation = bool(lesson and lesson.replay)
+        s.practice_id = uuid4().hex
+    item = s.practice_item
+    if item is None:
+        st.info("No distinct verified question is available for this selection.")
+        st.button("Try another selection", on_click=new_practice)
+        return
+    example = item.example
     with st.container(key="math_canvas"):
-        st.caption(f"Fruitfulness · {label}")
-        st.subheader(prompt)
-        st.latex(latex)
-        if lesson:
-            st.write(lesson.family.reflection)
+        st.caption(f"{s.practice_label} · {item.source}")
+        st.subheader("Try this question")
+        st.latex(example.question)
+        st.write(s.practice_family.reflection)
     with st.container(border=True, key="response_card"):
-        if lesson and lesson.replay and "learner" in s:
-            st.caption(
-                "Your first saved answer counts toward learner memory. Use a number, fraction or expanded polynomial."
-            )
+        if "learner" in s:
+            st.caption("Your first saved answer to this question counts toward learner memory.")
         answer = field(st.text_input, "Practice answer", "answer", "", practice=True, max_chars=300)
         explanation = field(
             st.text_area,
@@ -335,27 +409,33 @@ def practice():
             type="primary",
             disabled=not (answer.strip() and explanation.strip()) or "reflection" in s,
         ):
-            if lesson and lesson.replay and "learner" in s:
+            outcome = classify(example, answer)
+            if "learner" in s:
                 store().observe(
                     s.learner,
                     s.memory_session,
-                    lesson.family.replay_id,
-                    sub["id"],
-                    classify(lesson.practice, answer),
+                    s.practice_family.replay_id,
+                    s.practice_id,
+                    outcome,
                     kind="practice",
-                    completed=True,
+                    completed=s.practice_remediation,
+                    question_key=item.fingerprint,
                 )
             s.reflection = {
-                "question_latex": latex,
+                "question_latex": example.question,
                 "answer": answer.strip(),
                 "explanation": explanation.strip(),
+                "outcome": outcome,
             }
             st.rerun()
         if "reflection" in s:
             st.success("Answer and self-explanation saved for this session.")
-            if lesson:
-                st.caption("Compare your reasoning with the verified solution.")
-                st.latex(lesson.practice.steps)
+            st.write(feedback(s.reflection["outcome"]))
+            st.latex(example.steps)
+            st.button("Continue practice", on_click=new_practice)
+            st.button("Choose next activity", on_click=navigate, args=(OVERVIEW,))
+        else:
+            st.button("Generate next question", on_click=new_practice)
 
 
 def response_controls(result, *, demo):
@@ -368,6 +448,7 @@ def response_controls(result, *, demo):
             if demo:
                 s.demo_result = updated
             else:
+                new_practice()
                 s.assessment = updated
                 s.diagnosis = updated.decision
                 s.probe = updated.selected
@@ -378,6 +459,7 @@ def metrics(decision, result, probe):
     if decision is None:
         st.caption("Posterior, maximum probability, Shannon entropy, EIG and policy unavailable.")
         return
+    st.metric("Teaching confidence", f"{decision.confidence:.3f}")
     st.markdown("**Posterior probabilities**")
     st.json(decision.posterior)
     maximum, entropy, policy = st.columns(3)
@@ -412,10 +494,20 @@ def metrics(decision, result, probe):
 
 
 def judge():
-    with st.expander("Under the Hood · Judge console"):
+    st.title(JUDGE)
+    with st.container(border=True):
+        if "submission" not in s:
+            st.info("Confirm a tutor attempt to inspect its live replay.")
+        else:
+            st.write(s.replay_message)
+            for trace in s.replay_outputs:
+                with st.expander(trace.bug_id):
+                    st.json(trace.model_dump())
         st.caption("Confirmed attempt · live diagnostic handoff")
         metrics(s.get("diagnosis"), s.get("assessment"), s.get("probe"))
         st.divider()
+        if "demo_case" not in s:
+            s.demo_case = s.get("active_case", "Off")
         case = st.selectbox("Contract demonstration", ["Off", *CASES], key="demo_case")
         if case == "Off":
             s.pop("demo_result", None)
@@ -469,65 +561,120 @@ def store():
 
 def attach(db, learner):
     invalidate()
+    session = uuid4().hex
+    db.start_session(learner, session)
     s.learner = learner
-    s.memory_session = uuid4().hex
-    db.start_session(learner, s.memory_session)
+    s.memory_session = session
 
 
-def memory_panel(db, learner, session, prefix):
-    prior = db.prior(learner)
-    events = db.history(learner)
-    sessions = db.sessions(learner)
-    older = next(
-        (item for i, item in enumerate(sessions) if i and sessions[i - 1]["id"] == session), None
+def feedback(outcome):
+    return {
+        "correct": "Your answer matches the verified calculation.",
+        "bug": "Your answer matches the predicted rule error. Compare the steps below.",
+        "other": "The verifier could not classify this answer. Compare the steps below.",
+    }[outcome]
+
+
+def performance(events):
+    attempts, correct = practice_metrics(events)
+    total, hits, rate = st.columns(3)
+    total.metric("Verified practice attempts", attempts, border=True)
+    hits.metric("Correct practice responses", correct, border=True)
+    rate.metric("Practice accuracy", f"{correct / attempts:.1%}" if attempts else "—", border=True)
+    st.caption(
+        "Accuracy counts correct responses divided by practice responses classified as correct or a known rule error. Each practice question contributes its first saved response."
     )
-    st.caption(f"Previous session (UTC) · {older['started'] if older else 'First session'}")
+
+
+def event_table(events):
+    st.dataframe(
+        [
+            {
+                "Time (UTC)": e["created"],
+                "Family": e["family"],
+                "Event": e["kind"],
+                "Evidence": e["evidence"],
+                "Before": e["before"],
+                "After": e["after"],
+            }
+            for e in events
+        ],
+        hide_index=True,
+    )
+
+
+def estimates(db, learner):
+    st.caption(
+        "Each probability estimates whether one rule error is active. The five estimates use provisional inverse BKT parameters and have no validated mastery interpretation."
+    )
     st.table(
         [
             {"Family": family, "Estimated active probability": f"{p:.1%}"}
-            for family, p in prior.active.items()
+            for family, p in db.prior(learner).active.items()
         ]
     )
-    attempts = [e for e in events if e["kind"] in ("practice", "diagnostic", "review")]
-    learned = sum(e["kind"] == "learn" for e in events)
-    verified = sum(e["evidence"] in ("bug", "correct") for e in attempts)
-    st.write(
-        f"{len(attempts)} recorded attempts · {verified} classified responses · "
-        f"{learned} completed remediations"
-    )
-    if events:
-        with st.expander("Recent probability changes"):
-            st.table(
-                [
-                    {k: e[k] for k in ("created", "family", "kind", "evidence", "before", "after")}
-                    for e in events[:20]
-                ]
-            )
-    st.subheader("Spaced review")
+
+
+def review_items(db, learner, session, prefix):
+    if notice := s.get(prefix + "_review_feedback"):
+        st.info(notice[0])
+        st.latex(notice[1])
     queue = review_queue(db, learner, session)
     if not queue:
-        st.caption("No recently remediated families are due this session.")
+        st.info("No families are eligible for review this session.")
         return
     item = queue[0]
-    st.caption("Due families · " + ", ".join(q.family for q in queue))
-    st.latex(item.example.question)
+    st.write("Eligible families · " + ", ".join(q.family for q in queue))
+    st.subheader(f"Next review · {item.family}")
+    st.caption(
+        "A successful remediation in an earlier session within 30 days brought the estimate below 0.5. No later observed rule error followed it. The current estimate is between 0.15 and 0.40, and this family has no review this session."
+    )
     key = f"{prefix}_{session}_{item.family}"
+    cache = prefix + "_review_item"
+    excluded = lesson_exclusions() if prefix == "live" else set()
+    if s.get(prefix + "_review_key") != key or (s.get(cache) and s[cache].fingerprint in excluded):
+        if prefix == "live" and s.get("practice_item"):
+            excluded.add(s.practice_item.fingerprint)
+        family = next(f for f in FAMILIES if f.replay_id == item.family)
+        s[cache] = issue_item(family, excluded, Random(), db=db, learner=learner)
+        s[prefix + "_review_key"] = key
+    selected = s[cache]
+    if selected is None:
+        st.info("No fresh verified review is available. This family remains eligible.")
+        if st.button("Retry review selection", key=key + "_retry"):
+            s.pop(prefix + "_review_key", None)
+            st.rerun()
+        return
+    st.caption(selected.source)
+    st.latex(selected.example.question)
+    key += "_" + selected.fingerprint
     response = st.text_input("Review answer", key=key, max_chars=100)
-    st.caption("Use a number, fraction or expanded polynomial such as x^2+8x+16.")
     if st.button("Submit review", key=key + "_submit", disabled=not response.strip()):
-        db.observe(
-            learner, session, item.family, key, classify(item.example, response), kind="review"
-        )
+        outcome = classify(selected.example, response)
+        if db.observe(
+            learner,
+            session,
+            item.family,
+            key,
+            outcome,
+            kind="review",
+            question_key=selected.fingerprint,
+        ):
+            s[prefix + "_review_feedback"] = (
+                f"{item.family} · {feedback(outcome)}",
+                selected.example.steps,
+            )
         st.rerun()
 
 
-def profile():
-    st.title("Learner profile")
-    st.caption(
-        "Model estimates use provisional BKT parameters. Mastery and predictive accuracy have not been validated."
-    )
+def overview():
+    st.title(OVERVIEW)
     db = store()
     if "learner" not in s:
+        st.info(
+            "No profile is connected. Create or resume one to track verified practice, or open AI Tutor for session-only work."
+        )
+        st.button("Open AI Tutor", on_click=navigate, args=(TUTOR,))
         if st.button("Create anonymous profile"):
             attach(db, db.create_learner())
             st.rerun()
@@ -540,17 +687,46 @@ def profile():
                 st.rerun()
             st.warning("Learner ID unavailable.")
     else:
-        st.caption("Private anonymous learner ID · Save this ID to resume in another session.")
-        st.code(s.learner)
+        events = db.history(s.learner)
+        queue = review_queue(db, s.learner, s.memory_session)
+        sessions = db.sessions(s.learner)
+        st.caption("Anonymous learner profile connected")
+        performance(events)
+        st.metric("Eligible reviews", len(queue))
         st.caption(
-            "Learner history uses verified live lesson matches and classified practice or review responses. Live replay and neural inference are currently unavailable."
+            f"Current session started (UTC) · {next(r['started'] for r in sessions if r['id'] == s.memory_session)}"
         )
-        memory_panel(db, s.learner, s.memory_session, "live")
-        confirmed_delete = st.checkbox("I confirm deletion of this learner's stored history")
-        if st.button("Clear learner data", disabled=not confirmed_delete):
-            db.clear_learner(s.learner, confirmed=confirmed_delete)
-            s.clear()
-            st.rerun()
+        position = next(i for i, row in enumerate(sessions) if row["id"] == s.memory_session)
+        if position + 1 < len(sessions):
+            st.caption(f"Previous session started (UTC) · {sessions[position + 1]['started']}")
+        if queue:
+            target = QUEUE
+        elif "reflection" in s or "submission" not in s:
+            target = TUTOR
+        elif s.get("evidence_viewed") and s.get("diagnosis") and s.diagnosis.action == "TEACH":
+            target = PRACTICE
+        else:
+            target = EVIDENCE
+        st.button(
+            f"Recommended next activity · {DESTINATIONS[target]}", on_click=navigate, args=(target,)
+        )
+        with st.expander("Current misconception estimates"):
+            estimates(db, s.learner)
+        if events:
+            st.subheader("Recent activity")
+            event_table(events[:5])
+        else:
+            st.info(
+                "Your profile has no recorded learning events yet. Start with a question in AI Tutor."
+            )
+        with st.expander("Manage private profile"):
+            if st.checkbox("Show my private resume ID"):
+                st.code(s.learner)
+            confirmed_delete = st.checkbox("I confirm deletion of this learner's stored history")
+            if st.button("Clear learner data", disabled=not confirmed_delete):
+                db.clear_learner(s.learner, confirmed=True)
+                s.clear()
+                st.rerun()
     with st.expander("Demonstration-only learner memory"):
         st.caption("Scripted fraction and equation attempts in a separate temporary database.")
         if "demo_memory" not in s:
@@ -575,9 +751,63 @@ def profile():
                 st.rerun()
         else:
             directory, learner = s.demo_memory
-            memory_panel(
-                MisconceptionTracer(Path(directory.name) / "demo.db"), learner, "review", "demo"
-            )
+            demo = MisconceptionTracer(Path(directory.name) / "demo.db")
+            performance(demo.history(learner))
+            estimates(demo, learner)
+            review_items(demo, learner, "review", "demo")
+
+
+def learner_available():
+    if "learner" in s:
+        return True
+    st.info("Connect an anonymous profile to see your saved learning activity.")
+    st.button("Open Overview", on_click=navigate, args=(OVERVIEW,))
+    return False
+
+
+def progress():
+    st.title(PROGRESS)
+    if not learner_available():
+        return
+    db = store()
+    events = db.history(s.learner)
+    performance(events)
+    estimates(db, s.learner)
+    if not events:
+        st.info("No learning events recorded yet.")
+    else:
+        resolved, recurring = remediation_indicators(events)
+        st.write(
+            f"{resolved} families reached an estimated probability below 0.5 after successful remediation. Of these, {recurring} subsequently had an observed rule error."
+        )
+        st.subheader("Probability history")
+        st.caption(
+            "Learn marks successful remediation. Relapse rows are model adjustments at session start. A later bug response is observed evidence of a rule error."
+        )
+        event_table(events)
+        st.subheader("Review history")
+        reviews = [e for e in events if e["kind"] == "review"]
+        if reviews:
+            event_table(reviews)
+        else:
+            st.caption("No reviews recorded.")
+    st.subheader("Session activity")
+    counts = Counter(
+        e["session"] for e in events if e["kind"] in ("diagnostic", "practice", "review")
+    )
+    st.dataframe(
+        [
+            {"Started (UTC)": row["started"], "Recorded responses": counts[row["id"]]}
+            for row in db.sessions(s.learner)
+        ],
+        hide_index=True,
+    )
+
+
+def queue_page():
+    st.title(QUEUE)
+    if learner_available():
+        review_items(store(), s.learner, s.memory_session, "live")
 
 
 def research():
@@ -599,6 +829,21 @@ def research():
         "Each group starts with copies of the same learners. Probes use a slot. "
         "Practice and review use the same learning probability in both active groups."
     )
+    st.subheader("Targeted versus random same-topic practice")
+    for contrast in report["contrasts"]:
+        if (
+            contrast["scenario"] == scenario
+            and contrast["metric"] == "gain_mean"
+            and "Random" in contrast["comparison"]
+        ):
+            lo, hi = contrast["ci95"]
+            st.write(
+                f"Mean normalized gain difference {contrast['difference']:+.3f} · 95% interval [{lo:+.3f}, {hi:+.3f}]"
+            )
+            if lo <= 0 <= hi:
+                st.caption("The interval includes zero.")
+            elif hi < 0:
+                st.caption("Random same-topic practice had higher gain in this simulation.")
     rows = [r for r in report["groups"] if r["scenario"] == scenario]
     st.dataframe(
         [
@@ -639,18 +884,20 @@ def research():
     st.write(
         "These simulations cannot establish educational efficacy. Binary responses approximate "
         "student work. The model omits differences in item difficulty and individual responses "
-        "to explanations. Live symbolic replay and neural diagnosis remain integration work."
+        "to explanations. The study uses simulated responses and provisional model parameters."
     )
 
 
-with st.sidebar:
-    st.html('<div class="brand"><i aria-hidden="true"></i>BugLens</div>')
-    st.caption("Mathematical diagnostic tutor")
-    st.divider()
-    page = st.radio("Workspace navigation", PAGES, key="page", label_visibility="collapsed")
-    st.divider()
-    st.markdown("**Team InferenceX**")
-    st.caption("IIT Bombay Techfest")
+st.html('<div class="brand"><i aria-hidden="true"></i>BugLens</div>')
+page = st.radio(
+    "Workspace navigation",
+    list(DESTINATIONS),
+    index=1,
+    format_func=DESTINATIONS.__getitem__,
+    key="page",
+    horizontal=True,
+)
+st.divider()
 
 if "submission" in s and "replay_outputs" in s and "diagnosis" not in s:
     result = diagnose(s.replay_outputs, s.get("probe_bank", ()))
@@ -670,8 +917,13 @@ if "learner" in s:
                 s.learner, s.memory_session, lesson.family.replay_id, s.submission["id"], "bug"
             )
 
-{PAGES[0]: workspace, PAGES[1]: review, PAGES[2]: practice, PAGES[3]: profile, PAGES[4]: research}[
-    page
-]()
-if page != PAGES[4]:
-    judge()
+{
+    TUTOR: workspace,
+    EVIDENCE: review,
+    PRACTICE: practice,
+    OVERVIEW: overview,
+    PROGRESS: progress,
+    QUEUE: queue_page,
+    JUDGE: judge,
+    RESEARCH: research,
+}[page]()

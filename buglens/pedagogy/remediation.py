@@ -9,6 +9,7 @@ import re
 
 import sympy as sp
 
+from buglens.pedagogy.question_identity import fingerprint
 from buglens.schemas import DiagnosisDecision, ReplayOutput
 
 
@@ -191,11 +192,13 @@ def build_lesson(raw: str, decision: DiagnosisDecision | None = None) -> Lesson 
         anchor = worked(family, family.anchor)
         if anchor is None or anchor.value == anchor.wrong_value:
             raise ArithmeticError("Counterexample must distinguish the two rules")
+        if fingerprint(anchor.question) == fingerprint(original.question):
+            anchor = worked(family, family.practice[-1])
         for prompt in family.practice:
             practice = worked(family, prompt)
             if (
                 practice
-                and practice.question != original.question
+                and practice.question not in (original.question, anchor.question)
                 and practice.value != practice.wrong_value
             ):
                 return Lesson(family, original, anchor, practice, replay)
