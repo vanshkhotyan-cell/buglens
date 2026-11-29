@@ -26,11 +26,7 @@ def walk(node):
 
 def check_fraction_add(node):
 
-    if not (
-        isinstance(node, BinOp)
-        and node.op == "+"
-        and isinstance(node.left, Frac)
-    ):
+    if not (isinstance(node, BinOp) and node.op == "+" and isinstance(node.left, Frac)):
         return False
 
     # Normal fraction addition
@@ -66,11 +62,8 @@ def flatten_precedence_chain(node):
 
     # Flatten arithmetic expressions
     if isinstance(node, BinOp) and node.op in ("+", "-", "*", "/"):
-
         return (
-            flatten_precedence_chain(node.left)
-            + [node.op]
-            + flatten_precedence_chain(node.right)
+            flatten_precedence_chain(node.left) + [node.op] + flatten_precedence_chain(node.right)
         )
 
     return [node]
@@ -79,7 +72,6 @@ def flatten_precedence_chain(node):
 def check_precedence(nodes):
 
     for node in nodes:
-
         if not isinstance(node, BinOp):
             continue
 
@@ -88,15 +80,11 @@ def check_precedence(nodes):
 
         parts = flatten_precedence_chain(node)
 
-        operators = [
-            parts[i]
-            for i in range(1, len(parts), 2)
-        ]
+        operators = [parts[i] for i in range(1, len(parts), 2)]
 
         low_seen = False
 
         for op in operators:
-
             if op in ("+", "-"):
                 low_seen = True
 
@@ -144,18 +132,10 @@ def check_transposition(node):
 
     # Normal transposition pattern
     for side, other_side in ((node.lhs, node.rhs), (node.rhs, node.lhs)):
-
         if isinstance(side, BinOp) and side.op in ("+", "-") and is_constant(other_side):
+            variable_constant = isinstance(side.left, Var) and is_constant(side.right)
 
-            variable_constant = (
-                isinstance(side.left, Var)
-                and is_constant(side.right)
-            )
-
-            constant_variable = (
-                is_constant(side.left)
-                and isinstance(side.right, Var)
-            )
+            constant_variable = is_constant(side.left) and isinstance(side.right, Var)
 
             if variable_constant or constant_variable:
                 return True

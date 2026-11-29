@@ -1,10 +1,7 @@
 from buglens.symbolic.parser import parse
 from buglens.symbolic.operators import apply_composite_b1_b3
 
-from buglens.schemas import (
-    BugID,
-    EquivalenceStatus
-)
+from buglens.schemas import BugID, EquivalenceStatus
 
 from buglens.symbolic.verifier import are_equivalent
 
@@ -20,11 +17,8 @@ print("COMPOSITE REPLAY TESTING\n")
 print("Input:", expression)
 
 if result.applicable:
-
     print("Applicable:", result.applicable)
-    print("Bug Families:", [
-        bug.value for bug in result.bug_ids
-    ])
+    print("Bug Families:", [bug.value for bug in result.bug_ids])
 
     print("Faulty Answer:", result.predicted_expression)
 
@@ -33,10 +27,7 @@ if result.applicable:
     for step in result.trace_steps:
         print(step)
 
-    verification = are_equivalent(
-        result.predicted_expression,
-        "1/10"
-    )
+    verification = are_equivalent(result.predicted_expression, "1/10")
 
     if verification.status == EquivalenceStatus.EQUIVALENT:
         print("\nPASS: Combined faulty answer verified")
@@ -46,5 +37,4 @@ if result.applicable:
         print("\nFAIL: Incorrect combined answer")
 
 else:
-
     print("FAIL: Composite operator not applicable")

@@ -5,33 +5,24 @@ from dataclasses import dataclass
 # STUDENT-FACING CONTEXT
 # ==========================================
 
+
 @dataclass(frozen=True)
 class StudentPrompt:
-
     system: str
     user: str
 
     def to_messages(self):
 
-        return [
-            {
-                "role": "system",
-                "content": self.system
-            },
-            {
-                "role": "user",
-                "content": self.user
-            }
-        ]
+        return [{"role": "system", "content": self.system}, {"role": "user", "content": self.user}]
 
 
 # ==========================================
 # INTERNAL EVALUATOR CONTEXT
 # ==========================================
 
+
 @dataclass(frozen=True)
 class EvaluatorContext:
-
     template_id: str
     family_split_id: str
 
@@ -45,6 +36,7 @@ class EvaluatorContext:
 # ==========================================
 # BUILD STUDENT CONTEXT
 # ==========================================
+
 
 def build_student_context(candidate):
 
@@ -66,49 +58,33 @@ bug IDs, internal evaluation data or answer keys.
 Keep the question clear and understandable.
 """
 
-    user_prompt = (
-        "Present this question to the student:\n\n"
-        f"{candidate.question}"
-    )
+    user_prompt = f"Present this question to the student:\n\n{candidate.question}"
 
-    return StudentPrompt(
-        system=system_prompt,
-        user=user_prompt
-    )
+    return StudentPrompt(system=system_prompt, user=user_prompt)
 
 
 # ==========================================
 # BUILD INTERNAL EVALUATOR CONTEXT
 # ==========================================
 
+
 def build_evaluator_context(candidate):
 
     bug_answers = tuple(
-        (
-            getattr(bug_id, "value", str(bug_id)),
-            answer
-        )
-        for bug_id, answer in candidate.bug_answers
+        (getattr(bug_id, "value", str(bug_id)), answer) for bug_id, answer in candidate.bug_answers
     )
 
     applicable_families = tuple(
-        getattr(bug_id, "value", str(bug_id))
-        for bug_id in candidate.applicable_families
+        getattr(bug_id, "value", str(bug_id)) for bug_id in candidate.applicable_families
     )
 
     return EvaluatorContext(
-
         template_id=candidate.template_id,
-
         family_split_id=candidate.family_split_id,
-
         question=candidate.question,
-
         correct_answer=candidate.correct_answer,
-
         bug_answers=bug_answers,
-
-        applicable_families=applicable_families
+        applicable_families=applicable_families,
     )
 
 
@@ -116,12 +92,12 @@ def build_evaluator_context(candidate):
 # STUDENT PAYLOAD VALIDATION
 # ==========================================
 
+
 def validate_student_context(messages):
 
     allowed_keys = {"role", "content"}
 
     for message in messages:
-
         if set(message.keys()) != allowed_keys:
             return False
 
@@ -138,6 +114,7 @@ def validate_student_context(messages):
 # CREATE ISOLATED CONTEXTS
 # ==========================================
 
+
 def create_isolated_contexts(candidate):
 
     student_context = build_student_context(candidate)
@@ -147,9 +124,6 @@ def create_isolated_contexts(candidate):
     student_messages = student_context.to_messages()
 
     if not validate_student_context(student_messages):
-
-        raise ValueError(
-            "Student context contains unsupported fields"
-        )
+        raise ValueError("Student context contains unsupported fields")
 
     return student_messages, evaluator_context

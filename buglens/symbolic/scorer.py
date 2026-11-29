@@ -22,29 +22,23 @@ BUG_CLASSES = (
     BugID.B5_TRANSP_SIGN.value,
 )
 
-ALL_CLASSES = (
-    CORRECT_CLASS,
-    *BUG_CLASSES
-)
+ALL_CLASSES = (CORRECT_CLASS, *BUG_CLASSES)
 
 
 # ==========================================
 # DEFAULT 6-CLASS POSTERIOR
 # ==========================================
 
-DEFAULT_POSTERIOR = {
-    class_name: 1 / 6
-    for class_name in ALL_CLASSES
-}
+DEFAULT_POSTERIOR = {class_name: 1 / 6 for class_name in ALL_CLASSES}
 
 
 # ==========================================
 # RESULT STRUCTURE
 # ==========================================
 
+
 @dataclass(frozen=True)
 class CandidateScore:
-
     candidate: object
 
     eig_bits: float
@@ -62,6 +56,7 @@ class CandidateScore:
 # POSTERIOR NORMALIZATION
 # ==========================================
 
+
 def normalize_posterior(posterior=None):
 
     if posterior is None:
@@ -70,7 +65,6 @@ def normalize_posterior(posterior=None):
     normalized_input = {}
 
     for key, value in posterior.items():
-
         name = getattr(key, "value", key)
 
         normalized_input[name] = float(value)
@@ -78,35 +72,24 @@ def normalize_posterior(posterior=None):
     probabilities = []
 
     for class_name in ALL_CLASSES:
-
         if class_name not in normalized_input:
-
-            raise ValueError(
-                f"Missing posterior class: {class_name}"
-            )
+            raise ValueError(f"Missing posterior class: {class_name}")
 
         value = normalized_input[class_name]
 
         if not math.isfinite(value) or value < 0:
-
-            raise ValueError(
-                f"Invalid probability for {class_name}"
-            )
+            raise ValueError(f"Invalid probability for {class_name}")
 
         probabilities.append(value)
 
     total = sum(probabilities)
 
     if total <= 0:
-
-        raise ValueError(
-            "Posterior probability sum must be positive"
-        )
+        raise ValueError("Posterior probability sum must be positive")
 
     return {
         class_name: probability / total
-        for class_name, probability
-        in zip(ALL_CLASSES, probabilities)
+        for class_name, probability in zip(ALL_CLASSES, probabilities)
     }
 
 
@@ -114,12 +97,11 @@ def normalize_posterior(posterior=None):
 # SHANNON ENTROPY
 # ==========================================
 
+
 def entropy(probabilities):
 
     return -sum(
-        probability * math.log2(probability)
-        for probability in probabilities
-        if probability > 0
+        probability * math.log2(probability) for probability in probabilities if probability > 0
     )
 
 
@@ -127,67 +109,42 @@ def entropy(probabilities):
 # BUILD RESPONSE LIKELIHOOD MATRIX
 # ==========================================
 
+
 def build_likelihood_matrix(candidate, epsilon_slip=EPSILON_SLIP):
 
     if not 0 <= epsilon_slip < 1:
+        raise ValueError("epsilon_slip must be between 0 and 1")
 
-        raise ValueError(
-            "epsilon_slip must be between 0 and 1"
-        )
-
-    applicable = {
-        getattr(bug_id, "value", bug_id)
-        for bug_id in candidate.applicable_families
-    }
+    applicable = {getattr(bug_id, "value", bug_id) for bug_id in candidate.applicable_families}
 
     bug_answers = {
-        getattr(bug_id, "value", bug_id): answer
-        for bug_id, answer in candidate.bug_answers
+        getattr(bug_id, "value", bug_id): answer for bug_id, answer in candidate.bug_answers
     }
 
     # Every applicable bug must have an answer
     missing = applicable - set(bug_answers)
 
     if missing:
-
-        raise ValueError(
-            f"Missing bug answers: {missing}"
-        )
+        raise ValueError(f"Missing bug answers: {missing}")
 
     # Response equivalence classes
-    response_classes = [
-        "a_corr",
-        "a_other"
-    ]
+    response_classes = ["a_corr", "a_other"]
 
     for bug_id in BUG_CLASSES:
-
         if bug_id in applicable:
-
-            response_classes.append(
-                f"a_{bug_id}"
-            )
+            response_classes.append(f"a_{bug_id}")
 
     # Build 6 x number-of-responses matrix
     likelihood_matrix = {}
 
     for concept in ALL_CLASSES:
-
-        row = {
-            response: 0.0
-            for response in response_classes
-        }
+        row = {response: 0.0 for response in response_classes}
 
         # Determine expected answer
-        if (
-            concept in BUG_CLASSES
-            and concept in applicable
-        ):
-
+        if concept in BUG_CLASSES and concept in applicable:
             expected_response = f"a_{concept}"
 
         else:
-
             expected_response = "a_corr"
 
         # Correct/bug answer probability
@@ -205,25 +162,15 @@ def build_likelihood_matrix(candidate, epsilon_slip=EPSILON_SLIP):
 # EXPECTED INFORMATION GAIN
 # ==========================================
 
-def score_candidate(
-    candidate,
-    posterior=None,
-    epsilon_slip=EPSILON_SLIP
-):
+
+def score_candidate(candidate, posterior=None, epsilon_slip=EPSILON_SLIP):
 
     posterior = normalize_posterior(posterior)
 
-    response_classes, likelihood_matrix = (
-        build_likelihood_matrix(
-            candidate,
-            epsilon_slip
-        )
-    )
+    response_classes, likelihood_matrix = build_likelihood_matrix(candidate, epsilon_slip)
 
     # Entropy before asking the question
-    prior_entropy = entropy(
-        posterior.values()
-    )
+    prior_entropy = entropy(posterior.values())
 
     response_probabilities = {}
 
@@ -231,17 +178,12 @@ def score_candidate(
 
     # Calculate each possible response
     for response in response_classes:
-
         # P(a | q, pi)
         response_probability = sum(
-            posterior[concept]
-            * likelihood_matrix[concept][response]
-            for concept in ALL_CLASSES
+            posterior[concept] * likelihood_matrix[concept][response] for concept in ALL_CLASSES
         )
 
-        response_probabilities[response] = (
-            response_probability
-        )
+        response_probabilities[response] = response_probability
 
         if response_probability == 0:
             continue
@@ -250,31 +192,17 @@ def score_candidate(
         updated_posterior = {}
 
         for concept in ALL_CLASSES:
+            numerator = posterior[concept] * likelihood_matrix[concept][response]
 
-            numerator = (
-                posterior[concept]
-                * likelihood_matrix[concept][response]
-            )
-
-            updated_posterior[concept] = (
-                numerator / response_probability
-            )
+            updated_posterior[concept] = numerator / response_probability
 
         # H(pi | a, q)
-        posterior_entropy = entropy(
-            updated_posterior.values()
-        )
+        posterior_entropy = entropy(updated_posterior.values())
 
-        expected_posterior_entropy += (
-            response_probability
-            * posterior_entropy
-        )
+        expected_posterior_entropy += response_probability * posterior_entropy
 
     # EIG = Prior entropy - Expected posterior entropy
-    eig = (
-        prior_entropy
-        - expected_posterior_entropy
-    )
+    eig = prior_entropy - expected_posterior_entropy
 
     eig = max(0.0, eig)
 
@@ -282,11 +210,9 @@ def score_candidate(
         candidate=candidate,
         eig_bits=eig,
         prior_entropy_bits=prior_entropy,
-        expected_posterior_entropy_bits=(
-            expected_posterior_entropy
-        ),
+        expected_posterior_entropy_bits=(expected_posterior_entropy),
         response_probabilities=response_probabilities,
-        response_classes=tuple(response_classes)
+        response_classes=tuple(response_classes),
     )
 
 
@@ -294,48 +220,27 @@ def score_candidate(
 # SCORE ALL CANDIDATES
 # ==========================================
 
-def score_candidates(
-    candidates,
-    posterior=None,
-    epsilon_slip=EPSILON_SLIP
-):
+
+def score_candidates(candidates, posterior=None, epsilon_slip=EPSILON_SLIP):
 
     results = []
 
     for candidate in candidates:
-
-        result = score_candidate(
-            candidate,
-            posterior,
-            epsilon_slip
-        )
+        result = score_candidate(candidate, posterior, epsilon_slip)
 
         results.append(result)
 
-    return tuple(
-        sorted(
-            results,
-            key=lambda item: item.eig_bits,
-            reverse=True
-        )
-    )
+    return tuple(sorted(results, key=lambda item: item.eig_bits, reverse=True))
 
 
 # ==========================================
 # SELECT MAX-EIG QUESTION
 # ==========================================
 
-def select_max_eig(
-    candidates,
-    posterior=None,
-    epsilon_slip=EPSILON_SLIP
-):
 
-    scored = score_candidates(
-        candidates,
-        posterior,
-        epsilon_slip
-    )
+def select_max_eig(candidates, posterior=None, epsilon_slip=EPSILON_SLIP):
+
+    scored = score_candidates(candidates, posterior, epsilon_slip)
 
     if not scored:
         return None

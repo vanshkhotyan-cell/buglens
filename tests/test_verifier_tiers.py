@@ -1,10 +1,6 @@
 import sympy as sp
 
-from buglens.symbolic.verifier import (
-    tier1,
-    tier2,
-    tier3
-)
+from buglens.symbolic.verifier import tier1, tier2, tier3
 
 from buglens.symbolic.parser import parse
 from buglens.symbolic.verifier import ast_to_sympy
@@ -50,7 +46,7 @@ else:
 
 
 # Tier 2 Numerical identity check
-difference = sp.sin(x)**2 + sp.cos(x)**2 - 1
+difference = sp.sin(x) ** 2 + sp.cos(x) ** 2 - 1
 
 if tier2(difference) is True:
     print("PASS: Tier 2 - Numerical identity samples")
@@ -60,7 +56,7 @@ else:
 
 
 # Tier 3 Testing
-difference = sp.sin(x)**2 + sp.cos(x)**2 - 1
+difference = sp.sin(x) ** 2 + sp.cos(x) ** 2 - 1
 
 result = tier3(difference)
 

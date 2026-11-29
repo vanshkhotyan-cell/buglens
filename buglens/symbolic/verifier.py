@@ -1,4 +1,3 @@
-
 import multiprocessing as mp
 import random
 
@@ -9,12 +8,7 @@ from .parser import parse
 from .scope import scope_gate
 from .operators import OPERATORS
 from .render import render_ast_latex
-from ..schemas import (
-    BugID,
-    EquivalenceStatus,
-    VerificationResult,
-    VerifiedCandidate
-)
+from ..schemas import BugID, EquivalenceStatus, VerificationResult, VerifiedCandidate
 
 
 NUMERIC_TOLERANCE = 1e-9
@@ -28,7 +22,6 @@ SIMPLIFY_TIMEOUT = 2.0
 def ast_to_sympy(node):
 
     if isinstance(node, Num):
-
         if isinstance(node.value, int):
             return sp.Integer(node.value)
 
@@ -41,7 +34,6 @@ def ast_to_sympy(node):
         return -ast_to_sympy(node.child)
 
     if isinstance(node, Frac):
-
         numerator = ast_to_sympy(node.num)
         denominator = ast_to_sympy(node.den)
 
@@ -51,7 +43,6 @@ def ast_to_sympy(node):
         return numerator / denominator
 
     if isinstance(node, BinOp):
-
         left = ast_to_sympy(node.left)
         right = ast_to_sympy(node.right)
 
@@ -68,7 +59,7 @@ def ast_to_sympy(node):
             return left / right
 
         if node.op == "**":
-            return left ** right
+            return left**right
 
     raise ValueError("Unsupported AST node")
 
@@ -89,10 +80,7 @@ def convert_expression(value):
 
 def solve_equation(node, target):
 
-    difference = sp.together(
-        ast_to_sympy(node.lhs)
-        - ast_to_sympy(node.rhs)
-    )
+    difference = sp.together(ast_to_sympy(node.lhs) - ast_to_sympy(node.rhs))
 
     numerator, denominator = sp.fraction(difference)
 
@@ -100,7 +88,6 @@ def solve_equation(node, target):
         return ("all", ())
 
     if target not in numerator.free_symbols:
-
         if numerator.free_symbols:
             return None
 
@@ -114,10 +101,7 @@ def solve_equation(node, target):
     valid_roots = []
 
     for root in roots:
-
-        denominator_value = sp.simplify(
-            denominator.subs(target, root)
-        )
+        denominator_value = sp.simplify(denominator.subs(target, root))
 
         if denominator_value == 0:
             continue
@@ -144,11 +128,9 @@ def compare_solution_sets(first, second):
     unmatched = list(second[1])
 
     for root_a in first[1]:
-
         match = None
 
         for index, root_b in enumerate(unmatched):
-
             if sp.simplify(root_a - root_b) == 0:
                 match = index
                 break
@@ -170,7 +152,6 @@ def tier1(first, second):
     combined = sp.together(difference)
 
     if sp.denom(combined) != 1:
-
         if combined == 0:
             return True
 
@@ -186,18 +167,11 @@ def tier1(first, second):
 
 def tier2(difference):
 
-    symbols = sorted(
-        difference.free_symbols,
-        key=lambda item: item.name
-    )
+    symbols = sorted(difference.free_symbols, key=lambda item: item.name)
 
     if not symbols:
-
         try:
-            return (
-                abs(complex(sp.N(difference, 30)))
-                <= NUMERIC_TOLERANCE
-            )
+            return abs(complex(sp.N(difference, 30))) <= NUMERIC_TOLERANCE
 
         except (TypeError, ValueError, OverflowError):
             return None
@@ -210,34 +184,21 @@ def tier2(difference):
     attempts = 0
 
     while valid_points < NUMERIC_TEST_POINTS and attempts < 200:
-
         substitutions = {}
 
         for symbol in symbols:
-
             if valid_points % 2 == 0:
-
-                substitutions[symbol] = sp.Rational(
-                    rng.randint(-9, 9),
-                    rng.randint(1, 9)
-                )
+                substitutions[symbol] = sp.Rational(rng.randint(-9, 9), rng.randint(1, 9))
 
             else:
-
                 value = rng.uniform(-7, 7)
 
-                substitutions[symbol] = sp.Float(
-                    f"{value:.8f}"
-                )
+                substitutions[symbol] = sp.Float(f"{value:.8f}")
 
         attempts += 1
 
         try:
-
-            denominator_value = sp.N(
-                denominator.subs(substitutions),
-                30
-            )
+            denominator_value = sp.N(denominator.subs(substitutions), 30)
 
             # Avoid singularity roots
             if denominator_value == 0:
@@ -246,22 +207,14 @@ def tier2(difference):
             if denominator_value.is_finite is False:
                 continue
 
-            residual = sp.N(
-                difference.subs(substitutions),
-                30
-            )
+            residual = sp.N(difference.subs(substitutions), 30)
 
             if residual.is_finite is False:
                 continue
 
             residual = abs(complex(residual))
 
-        except (
-            TypeError,
-            ValueError,
-            ZeroDivisionError,
-            OverflowError
-        ):
+        except (TypeError, ValueError, ZeroDivisionError, OverflowError):
             continue
 
         if residual > NUMERIC_TOLERANCE:
@@ -281,17 +234,14 @@ def tier2(difference):
 def simplify_worker(connection, difference):
 
     try:
-
         result = sp.simplify(difference) == 0
 
         connection.send(("ok", bool(result)))
 
     except BaseException as error:
-
         connection.send(("error", repr(error)))
 
     finally:
-
         connection.close()
 
 
@@ -299,28 +249,20 @@ def tier3(difference):
 
     context = mp.get_context("spawn")
 
-    receive_conn, send_conn = context.Pipe(
-        duplex=False
-    )
+    receive_conn, send_conn = context.Pipe(duplex=False)
 
-    process = context.Process(
-        target=simplify_worker,
-        args=(send_conn, difference)
-    )
+    process = context.Process(target=simplify_worker, args=(send_conn, difference))
 
     try:
-
         process.start()
         send_conn.close()
 
         if receive_conn.poll(SIMPLIFY_TIMEOUT):
-
             message, result = receive_conn.recv()
 
             process.join(0.1)
 
             if process.is_alive():
-
                 process.terminate()
                 process.join()
 
@@ -335,16 +277,13 @@ def tier3(difference):
         return None
 
     except (OSError, RuntimeError, EOFError):
-
         if process.is_alive():
-
             process.terminate()
             process.join()
 
         return None
 
     finally:
-
         receive_conn.close()
 
         try:
@@ -359,7 +298,6 @@ def tier3(difference):
 def are_equivalent(expr1, expr2):
 
     try:
-
         first_ast = convert_expression(expr1)
         second_ast = convert_expression(expr2)
 
@@ -367,50 +305,30 @@ def are_equivalent(expr1, expr2):
         second_equation = isinstance(second_ast, EqNode)
 
         if first_equation != second_equation:
-
             return VerificationResult(
-                EquivalenceStatus.NOT_EQUIVALENT,
-                1,
-                "Equation and expression are different."
+                EquivalenceStatus.NOT_EQUIVALENT, 1, "Equation and expression are different."
             )
 
         # Equations: solve and compare solution sets
         if first_equation:
-
             target = sp.Symbol("x")
 
-            first_solutions = solve_equation(
-                first_ast, target
-            )
+            first_solutions = solve_equation(first_ast, target)
 
-            second_solutions = solve_equation(
-                second_ast, target
-            )
+            second_solutions = solve_equation(second_ast, target)
 
-            result = compare_solution_sets(
-                first_solutions,
-                second_solutions
-            )
+            result = compare_solution_sets(first_solutions, second_solutions)
 
             if result is None:
-
                 return VerificationResult(
                     EquivalenceStatus.INCONCLUSIVE,
                     1,
-                    "Equation solution sets could not be determined."
+                    "Equation solution sets could not be determined.",
                 )
 
-            status = (
-                EquivalenceStatus.EQUIVALENT
-                if result
-                else EquivalenceStatus.NOT_EQUIVALENT
-            )
+            status = EquivalenceStatus.EQUIVALENT if result else EquivalenceStatus.NOT_EQUIVALENT
 
-            return VerificationResult(
-                status,
-                1,
-                "Equation solution sets compared."
-            )
+            return VerificationResult(status, 1, "Equation solution sets compared.")
 
         first = ast_to_sympy(first_ast)
         second = ast_to_sympy(second_ast)
@@ -419,74 +337,47 @@ def are_equivalent(expr1, expr2):
 
         # Tier 1
         if tier1(first, second):
-
             return VerificationResult(
-                EquivalenceStatus.EQUIVALENT,
-                1,
-                "Canonical expansion/together verified equality."
+                EquivalenceStatus.EQUIVALENT, 1, "Canonical expansion/together verified equality."
             )
 
         if not difference.free_symbols:
-
             return VerificationResult(
-                EquivalenceStatus.NOT_EQUIVALENT,
-                1,
-                "Exact constant difference is non-zero."
+                EquivalenceStatus.NOT_EQUIVALENT, 1, "Exact constant difference is non-zero."
             )
 
         # Tier 2
         numeric_result = tier2(difference)
 
         if numeric_result is False:
-
             return VerificationResult(
-                EquivalenceStatus.NOT_EQUIVALENT,
-                2,
-                "Numerical residual exceeded 1e-9."
+                EquivalenceStatus.NOT_EQUIVALENT, 2, "Numerical residual exceeded 1e-9."
             )
 
         # Tier 3
         simplify_result = tier3(difference)
 
         if simplify_result is True:
-
             return VerificationResult(
-                EquivalenceStatus.EQUIVALENT,
-                3,
-                "Timeout-guarded simplify verified equality."
+                EquivalenceStatus.EQUIVALENT, 3, "Timeout-guarded simplify verified equality."
             )
 
         if simplify_result is False:
-
             return VerificationResult(
-                EquivalenceStatus.NOT_EQUIVALENT,
-                3,
-                "Simplified difference is non-zero."
+                EquivalenceStatus.NOT_EQUIVALENT, 3, "Simplified difference is non-zero."
             )
 
         return VerificationResult(
-            EquivalenceStatus.INCONCLUSIVE,
-            3,
-            "Simplification timed out or remained unresolved."
+            EquivalenceStatus.INCONCLUSIVE, 3, "Simplification timed out or remained unresolved."
         )
 
-    except (
-        TypeError,
-        ValueError,
-        ZeroDivisionError,
-        RecursionError
-    ) as error:
-
+    except (TypeError, ValueError, ZeroDivisionError, RecursionError) as error:
         return VerificationResult(
-            EquivalenceStatus.INCONCLUSIVE,
-            None,
-            f"Verification error: {error}"
+            EquivalenceStatus.INCONCLUSIVE, None, f"Verification error: {error}"
         )
-def verify_candidate(
-    candidate_ast,
-    template_id="manual",
-    family_split_id="manual"
-):
+
+
+def verify_candidate(candidate_ast, template_id="manual", family_split_id="manual"):
     """
     Accept a candidate only when its correct answer
     and applicable bug answers are mathematically distinct.
@@ -502,21 +393,15 @@ def verify_candidate(
 
         # Calculate correct answer
         if isinstance(node, EqNode):
-
             target = sp.Symbol("x")
             solutions = solve_equation(node, target)
 
-            if (
-                solutions is None
-                or solutions[0] != "roots"
-                or len(solutions[1]) != 1
-            ):
+            if solutions is None or solutions[0] != "roots" or len(solutions[1]) != 1:
                 return None
 
             correct_answer = sp.sstr(solutions[1][0])
 
         else:
-
             correct_expr = ast_to_sympy(node)
 
             if correct_expr.has(sp.zoo, sp.nan, sp.oo, -sp.oo):
@@ -528,7 +413,6 @@ def verify_candidate(
 
         # Run applicable bug operators
         for bug_id in scope.eligible_families:
-
             result = OPERATORS[bug_id](node)
 
             if not result.applicable:
@@ -540,28 +424,19 @@ def verify_candidate(
                 return None
 
             # Compare with correct answer
-            comparison = are_equivalent(
-                correct_answer,
-                faulty_answer
-            )
+            comparison = are_equivalent(correct_answer, faulty_answer)
 
             if comparison.status != EquivalenceStatus.NOT_EQUIVALENT:
                 return None
 
             # Compare with previous bug answers
             for previous_bug, previous_answer in bug_answers:
-
-                comparison = are_equivalent(
-                    previous_answer,
-                    faulty_answer
-                )
+                comparison = are_equivalent(previous_answer, faulty_answer)
 
                 if comparison.status != EquivalenceStatus.NOT_EQUIVALENT:
                     return None
 
-            bug_answers.append(
-                (bug_id, faulty_answer)
-            )
+            bug_answers.append((bug_id, faulty_answer))
 
         return VerifiedCandidate(
             template_id=template_id,
@@ -569,13 +444,8 @@ def verify_candidate(
             question=render_ast_latex(node),
             correct_answer=correct_answer,
             bug_answers=tuple(bug_answers),
-            applicable_families=tuple(scope.eligible_families)
+            applicable_families=tuple(scope.eligible_families),
         )
 
-    except (
-        TypeError,
-        ValueError,
-        ZeroDivisionError,
-        RecursionError
-    ):
+    except (TypeError, ValueError, ZeroDivisionError, RecursionError):
         return None

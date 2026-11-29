@@ -18,13 +18,6 @@ class ScopeResult:
     reason: str
 
 
-@dataclass(frozen=True)
-class CompositeReplayOutput:
-    bug_ids: tuple[BugID, ...]
-    applicable: bool
-    predicted_expression: str | None
-    trace_steps: tuple[str, ...]
-
 class EquivalenceStatus(str, Enum):
     EQUIVALENT = "equivalent"
     NOT_EQUIVALENT = "not_equivalent"
@@ -152,3 +145,11 @@ class ProbeCandidate(BaseModel):
     expected_answers: dict[str, str]
     eig_bits: float
     verified_distinct: bool
+
+
+@dataclass(frozen=True)
+class CompositeReplayOutput:
+    bug_ids: tuple[BugID, ...]
+    applicable: bool
+    predicted_expression: str | None
+    trace_steps: tuple[str, ...]

@@ -3,36 +3,11 @@ from buglens.schemas import BugID
 
 
 test_cases = [
-    (
-        r"\frac{1}{2}+\frac{1}{3}",
-        BugID.B1_FRAC_ADD,
-        "5/6",
-        "2/5"
-    ),
-    (
-        "(2+3)^2",
-        BugID.B2_BINOM_SQ,
-        "25",
-        "13"
-    ),
-    (
-        "2+3*4",
-        BugID.B3_NO_PREC,
-        "14",
-        "20"
-    ),
-    (
-        "10-(4-1)",
-        BugID.B4_NEG_BRACKET,
-        "7",
-        "5"
-    ),
-    (
-        "x+3=7",
-        BugID.B5_TRANSP_SIGN,
-        "4",
-        "10"
-    )
+    (r"\frac{1}{2}+\frac{1}{3}", BugID.B1_FRAC_ADD, "5/6", "2/5"),
+    ("(2+3)^2", BugID.B2_BINOM_SQ, "25", "13"),
+    ("2+3*4", BugID.B3_NO_PREC, "14", "20"),
+    ("10-(4-1)", BugID.B4_NEG_BRACKET, "7", "5"),
+    ("x+3=7", BugID.B5_TRANSP_SIGN, "4", "10"),
 ]
 
 
@@ -41,7 +16,6 @@ passed = 0
 print("VERIFIED CANDIDATE TESTING\n")
 
 for expression, bug_id, correct, faulty in test_cases:
-
     result = verify_candidate(expression)
 
     if result is None:
