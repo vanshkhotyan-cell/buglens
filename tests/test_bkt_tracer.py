@@ -5,7 +5,6 @@ import pytest
 from streamlit.testing.v1 import AppTest
 
 from buglens.pedagogy.bkt_tracer import MisconceptionTracer, Parameters
-from buglens.pedagogy.diagnostic_fixtures import CASES
 
 F = "fraction_add"
 
@@ -78,8 +77,7 @@ def test_streamlit_memory_reruns_and_isolated_demo(tmp_path, monkeypatch):
     ui.radio(key="page").set_value("Mathematical workspace").run()
     ui.text_area(key="input_attempt").set_value("3/7").run()
     click("Confirm question and attempt")
-    # Inject the producer contract only in this temporary test database.
-    ui.session_state["replay_outputs"] = CASES["Fraction error"][2]
+    assert ui.session_state["diagnosis"].target_bug == F
     click("Open reasoning review")
     click("Continue to practice")
     ui.text_input(key="input_answer").set_value("9/10").run()

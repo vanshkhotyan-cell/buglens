@@ -1,0 +1,59 @@
+from pathlib import Path
+
+import pytest
+from streamlit.testing.v1 import AppTest
+
+from buglens.pedagogy.live_replay import replay_attempt
+from buglens.pedagogy.remediation import build_lesson
+
+APP = Path(__file__).resolve().parents[1] / "app" / "streamlit_app.py"
+
+
+@pytest.mark.parametrize(
+    ("question", "wrong", "correct"),
+    [
+        ("2/3 + 1/4", "3/7", "11/12"),
+        ("(x+3)^2", "x^2+9", "x^2+6x+9"),
+        ("1+2×0", "0", "1"),
+        ("10-(5-5)", "0", "10"),
+        ("x+5=5", "x=10", "x=0"),
+    ],
+)
+def test_confirmed_live_workflow(question, wrong, correct):
+    ui = AppTest.from_file(str(APP)).run()
+    ui.radio(key="input_source").set_value("Type Your Own Question").run()
+    ui.text_input(key="input_custom").set_value(question).run()
+    ui.text_area(key="input_attempt").set_value(wrong).run()
+    assert "diagnosis" not in ui.session_state
+    next(b for b in ui.button if b.label == "Confirm question and attempt").click().run()
+    decision = ui.session_state["diagnosis"]
+    assert decision.action == "TEACH" and decision.confidence >= 0.8
+    lesson = build_lesson(question, decision)
+    assert lesson.replay.matches_student and lesson.replay.trace_steps
+    assert len({lesson.original.question, lesson.anchor.question, lesson.practice.question}) == 3
+    ui.radio(key="page").set_value("Practice & reflection").run()
+    assert lesson.practice.question in ui.latex[0].value
+    assert not ui.exception
+    evidence, probes, message = replay_attempt(question, correct)
+    assert not any(r.matches_student for r in evidence)
+    assert not probes and "matches the verified solution" in message
+
+
+@pytest.mark.parametrize(
+    ("question", "answer", "action"),
+    [
+        ("2+3*0-(1-1)", "0", "PROBE"),
+        ("2/3+1/4", "11/12", "ABSTAIN"),
+        ("2/3+1/4", "17", "ABSTAIN"),
+        ("integrate sin(x)", "0", "ABSTAIN"),
+    ],
+)
+def test_live_policy(question, answer, action):
+    from buglens.pedagogy.diagnostic_adapter import diagnose
+
+    evidence, probes, _ = replay_attempt(question, answer)
+    result = diagnose(evidence, probes)
+    assert result.decision.action == action
+    if action == "PROBE":
+        assert result.selected.verified_distinct
+        assert len([r for r in evidence if r.matches_student]) == 2

@@ -13,6 +13,7 @@ import streamlit as st
 from buglens.pedagogy.bkt_tracer import DEFAULT_DB, MisconceptionTracer
 from buglens.pedagogy.diagnostic_adapter import diagnose, log_coverage_gap, observe
 from buglens.pedagogy.diagnostic_fixtures import CASES
+from buglens.pedagogy.live_replay import replay_attempt
 from buglens.pedagogy.remediation import build_lesson
 from buglens.pedagogy.review_queue import classify, review_queue
 
@@ -57,6 +58,7 @@ def navigate(page):
 def invalidate():
     for key in (
         "submission",
+        "replay_message",
         "diagnosis",
         "probe",
         "assessment",
@@ -181,7 +183,7 @@ def workspace():
             "",
             max_chars=1500,
             label_visibility="collapsed",
-            placeholder="Write the steps you took, including your final answer.",
+            placeholder="For live diagnosis, enter a final number, fraction or expanded polynomial.",
         ).strip()
         if attempt:
             st.caption("Attempt preview")
@@ -191,7 +193,6 @@ def workspace():
             type="primary",
             disabled=not (raw and attempt) or "submission" in s,
         ):
-            # Raw handoff for a future parser. Only authored or integer-built LaTeX is rendered.
             s.submission = {
                 "id": uuid4().hex,
                 "source": source,
@@ -200,6 +201,7 @@ def workspace():
                 "latex": latex,
                 "attempt": attempt,
             }
+            s.replay_outputs, s.probe_bank, s.replay_message = replay_attempt(raw, attempt)
             if build_lesson(raw) is None:
                 log_coverage_gap()
             st.rerun()
@@ -223,6 +225,12 @@ def review():
     sub = s.submission
     decision = s.get("diagnosis")
     lesson = build_lesson(sub["question"], decision)
+    if message := s.get("replay_message"):
+        st.caption(message)
+    if decision:
+        st.caption(
+            f"Policy {decision.action} · highest misconception probability {decision.confidence:.3f}"
+        )
     if decision and decision.action == "PROBE":
         st.subheader("Follow-up question")
         probe = s.get("probe")
@@ -543,7 +551,7 @@ def profile():
         st.caption("Private anonymous learner ID · Save this ID to resume in another session.")
         st.code(s.learner)
         st.caption(
-            "Learner history uses verified live lesson matches and classified practice or review responses. Live replay and neural inference are currently unavailable."
+            "Learner history uses verified live lesson matches and classified practice or review responses. Neural inference is unavailable in this workspace."
         )
         memory_panel(db, s.learner, s.memory_session, "live")
         confirmed_delete = st.checkbox("I confirm deletion of this learner's stored history")
@@ -639,7 +647,7 @@ def research():
     st.write(
         "These simulations cannot establish educational efficacy. Binary responses approximate "
         "student work. The model omits differences in item difficulty and individual responses "
-        "to explanations. Live symbolic replay and neural diagnosis remain integration work."
+        "to explanations. The study uses simulated responses and provisional model parameters."
     )
 
 

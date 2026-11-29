@@ -80,12 +80,12 @@ def test_console_demo_isolation_and_reset():
     assert "demo_result" not in app.session_state and "diagnosis" not in app.session_state
 
 
-def test_typed_probe_handoff_and_invalidation():
+def test_live_probe_handoff_and_invalidation():
     app = AppTest.from_file(str(APP)).run()
-    app.text_area(key="input_attempt").set_value("test").run()
+    app.radio(key="input_source").set_value("Type Your Own Question").run()
+    app.text_input(key="input_custom").set_value("2+3*0-(1-1)").run()
+    app.text_area(key="input_attempt").set_value("0").run()
     click(app, "Confirm question and attempt")
-    app.session_state["replay_outputs"] = CASES["Ambiguous working"][2]
-    app.session_state["probe_bank"] = PROBES
     click(app, "Open reasoning review")
     assert app.session_state["diagnosis"].action == "PROBE"
     click(app, "Matches 2")
