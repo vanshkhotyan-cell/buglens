@@ -17,3 +17,5 @@ Each family starts at foundation. Three successive classified correct practice o
 | Transposition | Small nonnegative solution | Larger offset and nonnegative solution | Negative solution |
 
 Opted-in profiles replay verified events and use existing per-family bounded question history for delivery recency. Guests keep observations and deliveries in Streamlit session memory. Dashboard reads issue no questions. Adaptive items pass the existing symbolic verifier and fingerprint reservation. Exhaustion displays a retry instead of substituting an item from an unknown band. Judge fixtures and progress demonstrations use their existing isolated state.
+
+Phase 10 uses the same tracer and question reservation transactions for guest and opted-in practice. A guest's SQLite database exists only in browser-session server memory. My Progress reconstructs the band path and unconsumed streaks with the same event replay as recommendations. Review deferrals affect the current session's recommendations and can be restored in Review Queue.

@@ -71,3 +71,7 @@ git ls-files --others --exclude-standard
 ```
 
 Before publication, review new files as well as tracked diffs. If remote tips change, refresh remote-tracking refs with `git fetch origin` and repeat the tree comparison. Once Farman approves a reviewed commit, the team can apply that single commit on a fresh branch based on the current main and open a review. If schemas, the replay adapter or the UI have overlapping edits, stop and reconcile with the owner before publication. Keep shared symbolic and fusion implementations intact.
+
+### Phase 10 learner memory
+
+The learner dashboard, review queue and practice provider share the learner-scoped tracer. See [Learner memory and revision](learner_memory_and_revision.md) for reconstruction, verification and privacy boundaries. Any conversion of independent family estimates into a categorical diagnostic prior requires an explicit joint modeling decision. The diagnostic adapter and published simulation results retain their existing contracts.

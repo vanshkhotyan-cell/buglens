@@ -16,7 +16,11 @@ from buglens.pedagogy.adaptive_policy import NAMES, band_for, recommend
 from buglens.pedagogy.bkt_tracer import DEFAULT_DB, MisconceptionTracer
 from buglens.pedagogy.diagnostic_adapter import diagnose, log_coverage_gap, observe
 from buglens.pedagogy.diagnostic_fixtures import CASES
-from buglens.pedagogy.learner_progress import practice_metrics, remediation_indicators
+from buglens.pedagogy.learner_progress import (
+    family_summary,
+    practice_metrics,
+    remediation_indicators,
+)
 from buglens.pedagogy.live_replay import replay_attempt
 from buglens.pedagogy.practice_provider import issue_item
 from buglens.pedagogy.question_identity import fingerprint
@@ -338,32 +342,29 @@ def lesson_exclusions():
 
 
 def adaptive_choice(*, include_reviews=True):
-    learner = s.get("learner")
-    events = store().history(learner) if learner else s.get("guest_events", [])
-    estimates = store().prior(learner).active if learner else {}
-    due = review_queue(store(), learner, s.memory_session) if learner and include_reviews else ()
+    db, learner, session = active_memory()
+    events = db.history(learner)
+    estimates = db.prior(learner).active
+    due = review_queue(db, learner, session) if include_reviews else ()
     lesson = None
     if s.get("diagnosis") and "submission" in s:
         lesson = build_lesson(s.submission["question"], s.diagnosis)
     confirmed = lesson.family.replay_id if lesson and lesson.replay else None
-    if learner:
-        with store().connection() as conn:
-            served = [
-                r[0]
-                for r in conn.execute(
-                    "SELECT family FROM practice_history WHERE learner=? ORDER BY rowid DESC",
-                    (learner,),
-                )
-            ]
-    else:
-        served = s.get("guest_served", [])
+    with db.connection() as conn:
+        served = [
+            r[0]
+            for r in conn.execute(
+                "SELECT family FROM practice_history WHERE learner=? ORDER BY rowid DESC",
+                (learner,),
+            )
+        ]
     probe = (
         include_reviews and s.get("diagnosis") and s.diagnosis.action == "PROBE" and s.get("probe")
     )
     return recommend(
         events,
         estimates,
-        (r.family for r in due),
+        (r.family for r in due if r.family not in s.get("live_deferred", ())),
         confirmed=confirmed,
         pending_probe=probe,
         served=served,
@@ -376,7 +377,7 @@ def practice():
         decision = adaptive_choice(include_reviews=False)
         family = next(f for f in FAMILIES if f.replay_id == decision.family)
         label = f"{decision.reason} · {decision.band}"
-        db = store() if "learner" in s else None
+        db, learner, _ = active_memory()
         excluded = lesson_exclusions()
         if current := s.get("live_review_item"):
             excluded.add(current.fingerprint)
@@ -386,15 +387,14 @@ def practice():
             Random(),
             band=decision.band,
             db=db,
-            learner=s.get("learner"),
-            guest_history=s.setdefault("guest_history", {}),
+            learner=learner,
         )
         s.practice_family = family
-        s.practice_label = label
         lesson = build_lesson(s.submission["question"], s.diagnosis) if s.get("diagnosis") else None
         s.practice_remediation = bool(lesson and lesson.replay and lesson.family == family)
-        if s.practice_item and db is None:
-            s.setdefault("guest_served", []).insert(0, decision.family)
+        if "submission" in s and not s.practice_remediation:
+            label = f"General practice outside the current replay · {label}"
+        s.practice_label = label
         s.practice_id = uuid4().hex
     item = s.practice_item
     if item is None:
@@ -426,27 +426,17 @@ def practice():
             disabled=not (answer.strip() and explanation.strip()) or "reflection" in s,
         ):
             outcome = classify(example, answer)
-            if "learner" in s:
-                store().observe(
-                    s.learner,
-                    s.memory_session,
-                    s.practice_family.replay_id,
-                    s.practice_id,
-                    outcome,
-                    kind="practice",
-                    completed=s.practice_remediation,
-                    question_key=item.fingerprint,
-                )
-            elif not any(e["id"] == s.practice_id for e in s.get("guest_events", [])):
-                s.setdefault("guest_events", []).insert(
-                    0,
-                    {
-                        "id": s.practice_id,
-                        "family": s.practice_family.replay_id,
-                        "kind": "practice",
-                        "evidence": outcome,
-                    },
-                )
+            db, learner, session = active_memory()
+            db.observe(
+                learner,
+                session,
+                s.practice_family.replay_id,
+                s.practice_id,
+                outcome,
+                kind="practice",
+                completed=s.practice_remediation,
+                question_key=item.fingerprint,
+            )
             s.reflection = {
                 "question_latex": example.question,
                 "answer": answer.strip(),
@@ -585,7 +575,22 @@ def store():
     return s.memory_store
 
 
+def active_memory():
+    if "learner" in s:
+        return store(), s.learner, s.memory_session
+    if "guest_memory" not in s:
+        db = MisconceptionTracer(None)
+        learner = db.create_learner()
+        db.start_session(learner, "guest")
+        s.guest_memory = db, learner, "guest"
+    return s.guest_memory
+
+
 def attach(db, learner):
+    s.pop("guest_memory", None)
+    for key in list(s):
+        if key.startswith("live_"):
+            s.pop(key)
     invalidate()
     session = uuid4().hex
     db.start_session(learner, session)
@@ -646,6 +651,14 @@ def review_items(db, learner, session, prefix):
         st.info(notice[0])
         st.latex(notice[1])
     queue = review_queue(db, learner, session)
+    deferred = s.setdefault(prefix + "_deferred", set())
+    queue = [item for item in queue if item.family not in deferred]
+    if not queue and deferred:
+        st.info("Remaining reviews have been deferred for this session.")
+        if st.button("Revisit deferred reviews", key=prefix + "_restore"):
+            deferred.clear()
+            st.rerun()
+        return
     if not queue:
         st.info("No families are eligible for review this session.")
         return
@@ -671,6 +684,9 @@ def review_items(db, learner, session, prefix):
             band=band_for(db.history(learner), item.family),
         )
         s[prefix + "_review_key"] = key
+    if st.button("Skip this review", key=key + "_skip"):
+        deferred.add(item.family)
+        st.rerun()
     selected = s[cache]
     if selected is None:
         st.info("No fresh verified review is available. This family remains eligible.")
@@ -732,17 +748,6 @@ def overview():
         position = next(i for i, row in enumerate(sessions) if row["id"] == s.memory_session)
         if position + 1 < len(sessions):
             st.caption(f"Previous session started (UTC) · {sessions[position + 1]['started']}")
-        if queue:
-            target = QUEUE
-        elif "reflection" in s or "submission" not in s:
-            target = TUTOR
-        elif s.get("evidence_viewed") and s.get("diagnosis") and s.diagnosis.action == "TEACH":
-            target = PRACTICE
-        else:
-            target = EVIDENCE
-        st.button(
-            f"Recommended next activity · {DESTINATIONS[target]}", on_click=navigate, args=(target,)
-        )
         with st.expander("Current misconception estimates"):
             estimates(db, s.learner)
         if events:
@@ -755,6 +760,7 @@ def overview():
         with st.expander("Manage private profile"):
             if st.checkbox("Show my private resume ID"):
                 st.code(s.learner)
+            st.button("End session", on_click=s.clear)
             confirmed_delete = st.checkbox("I confirm deletion of this learner's stored history")
             if st.button("Clear learner data", disabled=not confirmed_delete):
                 db.clear_learner(s.learner, confirmed=True)
@@ -790,22 +796,15 @@ def overview():
             review_items(demo, learner, "review", "demo")
 
 
-def learner_available():
-    if "learner" in s:
-        return True
-    st.info("Connect an anonymous profile to see your saved learning activity.")
-    st.button("Open Overview", on_click=navigate, args=(OVERVIEW,))
-    return False
-
-
 def progress():
     st.title(PROGRESS)
-    if not learner_available():
-        return
-    db = store()
-    events = db.history(s.learner)
+    if "learner" not in s:
+        st.caption("Guest activity lasts for this browser session.")
+        st.button("Open Overview", on_click=navigate, args=(OVERVIEW,))
+    db, learner, _ = active_memory()
+    events = db.history(learner)
     performance(events)
-    estimates(db, s.learner)
+    estimates(db, learner)
     if not events:
         st.info("No learning events recorded yet.")
     else:
@@ -831,16 +830,18 @@ def progress():
     st.dataframe(
         [
             {"Started (UTC)": row["started"], "Recorded responses": counts[row["id"]]}
-            for row in db.sessions(s.learner)
+            for row in db.sessions(learner)
         ],
         hide_index=True,
     )
 
+    st.subheader("Observed responses and adaptive difficulty")
+    st.table(family_summary(events))
+
 
 def queue_page():
     st.title(QUEUE)
-    if learner_available():
-        review_items(store(), s.learner, s.memory_session, "live")
+    review_items(*active_memory(), "live")
 
 
 def research():
@@ -939,16 +940,14 @@ if "submission" in s and "replay_outputs" in s and "diagnosis" not in s:
         s.diagnosis = result.decision
         s.probe = result.selected
 
-if "learner" in s:
-    if not store().prior(s.learner).active:
-        s.clear()
-        st.rerun()
-    if "submission" in s and s.get("diagnosis"):
-        lesson = build_lesson(s.submission["question"], s.diagnosis)
-        if lesson and lesson.replay:
-            store().observe(
-                s.learner, s.memory_session, lesson.family.replay_id, s.submission["id"], "bug"
-            )
+if "learner" in s and not store().prior(s.learner).active:
+    s.clear()
+    st.rerun()
+if "submission" in s and s.get("diagnosis"):
+    lesson = build_lesson(s.submission["question"], s.diagnosis)
+    if lesson and lesson.replay:
+        db, learner, session = active_memory()
+        db.observe(learner, session, lesson.family.replay_id, s.submission["id"], "bug")
 
 {
     TUTOR: workspace,
@@ -961,7 +960,7 @@ if "learner" in s:
     RESEARCH: research,
 }[page]()
 
-if page in (OVERVIEW, TUTOR, PROGRESS, PRACTICE):
+if page in (OVERVIEW, TUTOR, PROGRESS, PRACTICE, QUEUE):
     decision = adaptive_choice()
     st.subheader("Recommended next activity")
     st.write(
@@ -980,7 +979,12 @@ if page in (OVERVIEW, TUTOR, PROGRESS, PRACTICE):
             new_practice()
             navigate(PRACTICE)
 
-    st.button("Start recommended activity", on_click=start_recommended)
+    button_label = (
+        "Recommended next activity · Review Queue"
+        if page == OVERVIEW and decision.activity == "review"
+        else "Start recommended activity"
+    )
+    st.button(button_label, on_click=start_recommended)
     if page == PRACTICE:
         with st.expander("Revisit explanation"):
             if current := s.get("practice_item"):

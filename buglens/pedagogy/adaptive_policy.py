@@ -29,9 +29,10 @@ class Recommendation:
     reason: str
 
 
-def band_for(events, family, *, promote=3, reduce=2):
+def difficulty_history(events, family, *, promote=3, reduce=2):
     """Replay verified practice/review observations; consume streaks at each threshold."""
     level = correct = errors = 0
+    progression = [BANDS[0]]
     for e in reversed(events):
         if e["family"] != family or e["kind"] not in ("practice", "review"):
             continue
@@ -43,7 +44,14 @@ def band_for(events, family, *, promote=3, reduce=2):
             errors, correct = errors + 1, 0
             if errors == reduce:
                 level, errors = max(0, level - 1), 0
-    return BANDS[level]
+        if progression[-1] != BANDS[level]:
+            progression.append(BANDS[level])
+    return progression, correct, errors
+
+
+def band_for(events, family, *, promote=3, reduce=2):
+    progression, _, _ = difficulty_history(events, family, promote=promote, reduce=reduce)
+    return progression[-1]
 
 
 def recent_recurrences(events):
