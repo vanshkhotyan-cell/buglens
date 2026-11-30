@@ -11,3 +11,9 @@
 **Minimum observations** Subject to approval, record task completion, navigation hints and a brief coded description of the first obstacle. Avoid names, account IDs, private learner codes, screen recordings, raw working and identifiable quotations. Explain local storage before use, permit skipping or stopping at any time, and follow the approved deletion and withdrawal procedure. Confirm storage isolation and deletion with synthetic records before recruitment.
 
 **Reporting** Summarize task counts with denominators and describe interface problems. Separate assisted from independent completion and report missing observations. A small convenience pilot can guide interface changes. It cannot estimate classroom learning gains. Faculty should review the findings before any wider study.
+
+### Offline paired analysis rehearsal
+
+Only the synthetic fixture has been analyzed. Run `.venv/bin/python -m experiments.pilot_analysis experiments/fixtures/synthetic_paired_scores.csv`. Each anonymous row contains paired pre and post scores on the same 0–1 scale. The two-column schema excludes identifiers. Blank scores mark missing observations. Invalid text and out-of-range scores are rejected. Complete pairs contribute to mean within-row change; incomplete rows are counted separately without imputation. A deterministic 2,000-draw paired percentile bootstrap supplies a descriptive interval for two or more complete pairs. With no complete pairs the mean is undefined.
+
+The fixture contains three complete pairs and one incomplete pair. Mean change is +0.067, with an interval of approximately [−0.20, +0.20]. This is a software check using invented scores. Any addition of paired assessments to the proposed usability protocol requires prior faculty and institutional review, consent and the applicable assent process.

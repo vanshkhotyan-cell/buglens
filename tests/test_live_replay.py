@@ -36,6 +36,12 @@ def test_confirmed_live_workflow(question, wrong, correct):
     assert issued.question in ui.latex[0].value
     assert issued.question not in (lesson.original.question, lesson.anchor.question)
     assert not ui.exception
+    ui.text_input(key="input_answer").set_value(str(issued.value)).run()
+    ui.text_area(key="input_explanation").set_value("I checked the verified transformation.").run()
+    next(b for b in ui.button if b.label == "Save practice response").click().run()
+    assert ui.session_state["reflection"]["outcome"] == "correct"
+    ui.radio(key="page").set_value("My Progress").run()
+    assert not ui.exception and any(m.value == "100.0%" for m in ui.metric)
     evidence, probes, message = replay_attempt(question, correct)
     assert not any(r.matches_student for r in evidence)
     assert not probes and "matches the verified solution" in message

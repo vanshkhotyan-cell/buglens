@@ -1,0 +1,16 @@
+scenario,actual,expected,passed
+cold start,fraction_add,fraction_add,True
+skipped delivery rotates,binomial_expand,binomial_expand,True
+skip is neutral,0,0,True
+outstanding probe,probe,probe,True
+modeled relapse,0.3825,0.3825,True
+relapse alone is not recurrence,False,False,True
+review before probe,review,review,True
+cross-session promotion,intermediate,intermediate,True
+delayed promotion sensitivity,foundation,foundation,True
+unclassified neutral,intermediate,intermediate,True
+reinforcement,fraction_add,fraction_add,True
+demotion,foundation,foundation,True
+observed recurrence,True,True,True
+rotation coverage in every 13 deliveries,5,5,True
+exhausted request,None,None,True

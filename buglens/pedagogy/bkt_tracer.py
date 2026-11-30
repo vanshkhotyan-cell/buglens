@@ -72,19 +72,26 @@ CREATE UNIQUE INDEX IF NOT EXISTS one_review ON events(learner,session,family) W
 
 class MisconceptionTracer:
     def __init__(self, path=DEFAULT_DB, parameters: Mapping[str, Parameters] | None = None):
-        self.path = Path(path)
+        self._memory = path is None
+        self.path = (
+            f"file:guest-{uuid4().hex}?mode=memory&cache=shared" if self._memory else Path(path)
+        )
         self.parameters = dict.fromkeys(BUG_FAMILIES, Parameters())
         for family, params in (parameters or {}).items():
             if family not in self.parameters or not isinstance(params, Parameters):
                 raise ValueError("Unsupported family or BKT parameters")
             self.parameters[family] = params
-        self.path.parent.mkdir(parents=True, exist_ok=True)
+        if self._memory:
+            # Keep this session's named memory database alive across short transactions.
+            self._anchor = sqlite3.connect(self.path, uri=True, check_same_thread=False)
+        else:
+            self.path.parent.mkdir(parents=True, exist_ok=True)
         with self.connection() as db:
             db.executescript(SCHEMA)
 
     @contextmanager
     def connection(self, *, write=False):
-        with closing(sqlite3.connect(self.path, timeout=10)) as db, db:
+        with closing(sqlite3.connect(self.path, timeout=10, uri=self._memory)) as db, db:
             db.row_factory = sqlite3.Row
             db.execute("PRAGMA foreign_keys=ON")
             if write:
