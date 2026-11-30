@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections import Counter
+from io import BytesIO
 import json
 import os
 from pathlib import Path
@@ -10,12 +11,19 @@ from random import Random
 from tempfile import TemporaryDirectory
 from uuid import uuid4
 
+import pandas as pd
 import streamlit as st
 
+from buglens.final_evidence import SOURCES, digest, load_bundle
+from buglens.pedagogy.adaptive_policy import NAMES, band_for, recommend
 from buglens.pedagogy.bkt_tracer import DEFAULT_DB, MisconceptionTracer
 from buglens.pedagogy.diagnostic_adapter import diagnose, log_coverage_gap, observe
 from buglens.pedagogy.diagnostic_fixtures import CASES
-from buglens.pedagogy.learner_progress import practice_metrics, remediation_indicators
+from buglens.pedagogy.learner_progress import (
+    family_summary,
+    practice_metrics,
+    remediation_indicators,
+)
 from buglens.pedagogy.live_replay import replay_attempt
 from buglens.pedagogy.practice_provider import issue_item
 from buglens.pedagogy.question_identity import fingerprint
@@ -336,49 +344,60 @@ def lesson_exclusions():
     return excluded
 
 
+def adaptive_choice(*, include_reviews=True):
+    db, learner, session = active_memory()
+    events = db.history(learner)
+    estimates = db.prior(learner).active
+    due = review_queue(db, learner, session) if include_reviews else ()
+    lesson = None
+    if s.get("diagnosis") and "submission" in s:
+        lesson = build_lesson(s.submission["question"], s.diagnosis)
+    confirmed = lesson.family.replay_id if lesson and lesson.replay else None
+    with db.connection() as conn:
+        served = [
+            r[0]
+            for r in conn.execute(
+                "SELECT family FROM practice_history WHERE learner=? ORDER BY rowid DESC",
+                (learner,),
+            )
+        ]
+    probe = (
+        include_reviews and s.get("diagnosis") and s.diagnosis.action == "PROBE" and s.get("probe")
+    )
+    return recommend(
+        events,
+        estimates,
+        (r.family for r in due if r.family not in s.get("live_deferred", ())),
+        confirmed=confirmed,
+        pending_probe=probe,
+        served=served,
+    )
+
+
 def practice():
     st.title("Practice & reflection")
     if "practice_item" not in s:
-        rng = Random()
-        lesson = None
-        if s.get("diagnosis") and "submission" in s:
-            lesson = build_lesson(s.submission["question"], s.diagnosis)
-        db = store() if "learner" in s else None
-        if lesson and lesson.replay:
-            family = lesson.family
-            label = "Targeted practice · confirmed replay"
-        else:
-            observed = set()
-            if db:
-                observed = {
-                    e["family"]
-                    for e in db.history(s.learner)
-                    if e["evidence"] in ("correct", "bug")
-                }
-            if observed:
-                estimates = db.prior(s.learner).active
-                family = max(
-                    (f for f in FAMILIES if f.replay_id in observed),
-                    key=lambda f: estimates[f.replay_id],
-                )
-                label = "Practice selected from your provisional learner estimates"
-            else:
-                family = rng.choice(FAMILIES)
-                label = "General practice · neutral selection without a diagnosis"
+        decision = adaptive_choice(include_reviews=False)
+        family = next(f for f in FAMILIES if f.replay_id == decision.family)
+        label = f"{decision.reason} · {decision.band}"
+        db, learner, _ = active_memory()
         excluded = lesson_exclusions()
         if current := s.get("live_review_item"):
             excluded.add(current.fingerprint)
         s.practice_item = issue_item(
             family,
             excluded,
-            rng,
+            Random(),
+            band=decision.band,
             db=db,
-            learner=s.get("learner"),
-            guest_history=s.setdefault("guest_history", {}),
+            learner=learner,
         )
         s.practice_family = family
+        lesson = build_lesson(s.submission["question"], s.diagnosis) if s.get("diagnosis") else None
+        s.practice_remediation = bool(lesson and lesson.replay and lesson.family == family)
+        if "submission" in s and not s.practice_remediation:
+            label = f"General practice outside the current replay · {label}"
         s.practice_label = label
-        s.practice_remediation = bool(lesson and lesson.replay)
         s.practice_id = uuid4().hex
     item = s.practice_item
     if item is None:
@@ -410,17 +429,17 @@ def practice():
             disabled=not (answer.strip() and explanation.strip()) or "reflection" in s,
         ):
             outcome = classify(example, answer)
-            if "learner" in s:
-                store().observe(
-                    s.learner,
-                    s.memory_session,
-                    s.practice_family.replay_id,
-                    s.practice_id,
-                    outcome,
-                    kind="practice",
-                    completed=s.practice_remediation,
-                    question_key=item.fingerprint,
-                )
+            db, learner, session = active_memory()
+            db.observe(
+                learner,
+                session,
+                s.practice_family.replay_id,
+                s.practice_id,
+                outcome,
+                kind="practice",
+                completed=s.practice_remediation,
+                question_key=item.fingerprint,
+            )
             s.reflection = {
                 "question_latex": example.question,
                 "answer": answer.strip(),
@@ -559,7 +578,22 @@ def store():
     return s.memory_store
 
 
+def active_memory():
+    if "learner" in s:
+        return store(), s.learner, s.memory_session
+    if "guest_memory" not in s:
+        db = MisconceptionTracer(None)
+        learner = db.create_learner()
+        db.start_session(learner, "guest")
+        s.guest_memory = db, learner, "guest"
+    return s.guest_memory
+
+
 def attach(db, learner):
+    s.pop("guest_memory", None)
+    for key in list(s):
+        if key.startswith("live_"):
+            s.pop(key)
     invalidate()
     session = uuid4().hex
     db.start_session(learner, session)
@@ -620,6 +654,14 @@ def review_items(db, learner, session, prefix):
         st.info(notice[0])
         st.latex(notice[1])
     queue = review_queue(db, learner, session)
+    deferred = s.setdefault(prefix + "_deferred", set())
+    queue = [item for item in queue if item.family not in deferred]
+    if not queue and deferred:
+        st.info("Remaining reviews have been deferred for this session.")
+        if st.button("Revisit deferred reviews", key=prefix + "_restore"):
+            deferred.clear()
+            st.rerun()
+        return
     if not queue:
         st.info("No families are eligible for review this session.")
         return
@@ -636,8 +678,18 @@ def review_items(db, learner, session, prefix):
         if prefix == "live" and s.get("practice_item"):
             excluded.add(s.practice_item.fingerprint)
         family = next(f for f in FAMILIES if f.replay_id == item.family)
-        s[cache] = issue_item(family, excluded, Random(), db=db, learner=learner)
+        s[cache] = issue_item(
+            family,
+            excluded,
+            Random(),
+            db=db,
+            learner=learner,
+            band=band_for(db.history(learner), item.family),
+        )
         s[prefix + "_review_key"] = key
+    if st.button("Skip this review", key=key + "_skip"):
+        deferred.add(item.family)
+        st.rerun()
     selected = s[cache]
     if selected is None:
         st.info("No fresh verified review is available. This family remains eligible.")
@@ -699,17 +751,6 @@ def overview():
         position = next(i for i, row in enumerate(sessions) if row["id"] == s.memory_session)
         if position + 1 < len(sessions):
             st.caption(f"Previous session started (UTC) · {sessions[position + 1]['started']}")
-        if queue:
-            target = QUEUE
-        elif "reflection" in s or "submission" not in s:
-            target = TUTOR
-        elif s.get("evidence_viewed") and s.get("diagnosis") and s.diagnosis.action == "TEACH":
-            target = PRACTICE
-        else:
-            target = EVIDENCE
-        st.button(
-            f"Recommended next activity · {DESTINATIONS[target]}", on_click=navigate, args=(target,)
-        )
         with st.expander("Current misconception estimates"):
             estimates(db, s.learner)
         if events:
@@ -722,6 +763,7 @@ def overview():
         with st.expander("Manage private profile"):
             if st.checkbox("Show my private resume ID"):
                 st.code(s.learner)
+            st.button("End session", on_click=s.clear)
             confirmed_delete = st.checkbox("I confirm deletion of this learner's stored history")
             if st.button("Clear learner data", disabled=not confirmed_delete):
                 db.clear_learner(s.learner, confirmed=True)
@@ -757,22 +799,15 @@ def overview():
             review_items(demo, learner, "review", "demo")
 
 
-def learner_available():
-    if "learner" in s:
-        return True
-    st.info("Connect an anonymous profile to see your saved learning activity.")
-    st.button("Open Overview", on_click=navigate, args=(OVERVIEW,))
-    return False
-
-
 def progress():
     st.title(PROGRESS)
-    if not learner_available():
-        return
-    db = store()
-    events = db.history(s.learner)
+    if "learner" not in s:
+        st.caption("Guest activity lasts for this browser session.")
+        st.button("Open Overview", on_click=navigate, args=(OVERVIEW,))
+    db, learner, _ = active_memory()
+    events = db.history(learner)
     performance(events)
-    estimates(db, s.learner)
+    estimates(db, learner)
     if not events:
         st.info("No learning events recorded yet.")
     else:
@@ -798,20 +833,105 @@ def progress():
     st.dataframe(
         [
             {"Started (UTC)": row["started"], "Recorded responses": counts[row["id"]]}
-            for row in db.sessions(s.learner)
+            for row in db.sessions(learner)
         ],
         hide_index=True,
     )
 
+    st.subheader("Observed responses and adaptive difficulty")
+    st.table(family_summary(events))
+
 
 def queue_page():
     st.title(QUEUE)
-    if learner_available():
-        review_items(store(), s.learner, s.memory_session, "live")
+    review_items(*active_memory(), "live")
+
+
+def final_research():
+    root = Path(__file__).resolve().parents[1]
+    try:
+        cfg, blobs = load_bundle(root / "reports/final_evaluation")
+        frames = {
+            name: pd.read_csv(BytesIO(blobs[name + ".csv"]))
+            for name in ("generator", "policy", "simulation", "sensitivity")
+        }
+        counts = frames["generator"].groupby("mode")[["requests", "issued", "unavailable"]].sum()
+        scenarios = frames["simulation"]["scenario"].unique()
+        st.caption(
+            f"Version {cfg['schema']} · revision {cfg['revision'][:10]} · seeds {cfg['seeds']} · {cfg['cohort']} matched profiles per seed"
+        )
+        if any(cfg["source_hashes"].get(p) != digest(root / p) for p in SOURCES):
+            st.warning("Saved results use an earlier evaluation configuration or source revision.")
+    except (OSError, ValueError, KeyError, TypeError, AttributeError, IndexError):
+        st.info(
+            "Final evaluation unavailable or incomplete. Run python -m experiments.run_final_evaluation."
+        )
+        return
+    st.subheader("Generator reliability")
+    st.dataframe(counts)
+    st.subheader("Question diversity and difficulty coverage")
+    st.image(blobs["diversity.png"])
+    st.dataframe(frames["generator"], hide_index=True)
+    with st.expander("Phase 12 generator comparison · same seeds and exclusions"):
+        try:
+            directory = root / "reports/final_acceptance"
+            meta = json.loads((directory / "benchmark.json").read_text())
+            comparison_path = directory / "generator_comparison.csv"
+            if meta["comparison_sha256"] != digest(comparison_path) or meta[
+                "baseline_sha256"
+            ] != digest(root / "reports/final_evaluation/generator.csv"):
+                raise ValueError("Mismatched evidence")
+            comparison = pd.read_csv(comparison_path)
+            st.caption(
+                f"{meta['requests_per_cell']} requests per family, band and mode · starting seed {meta['generator_seed']}"
+            )
+            st.dataframe(
+                comparison.groupby("mode")[
+                    ["requests_after", "issued_before", "issued_after", "unavailable_after"]
+                ].sum()
+            )
+            st.dataframe(comparison, hide_index=True)
+        except (OSError, ValueError, KeyError, TypeError):
+            st.info("Phase 12 comparison unavailable. Run python -m experiments.final_acceptance.")
+    st.subheader("Adaptive policy behavior")
+    st.dataframe(frames["policy"], hide_index=True)
+    scenario = st.selectbox("Final synthetic scenario", scenarios)
+    st.subheader("Synthetic learner comparison, learning gain and recurrence")
+    st.dataframe(
+        frames["simulation"].loc[frames["simulation"]["scenario"] == scenario], hide_index=True
+    )
+    st.subheader("Sensitivity and paired uncertainty")
+    st.image(blobs["synthetic_gain.png"])
+    st.dataframe(
+        frames["sensitivity"].loc[frames["sensitivity"]["scenario"] == scenario], hide_index=True
+    )
+    st.subheader("Evaluation limitations")
+    st.write(
+        "The binary simulator has no difficulty-dependent response model. Generator exhaustion is measured separately. No human efficacy or new held-out diagnostic accuracy was measured."
+    )
+    with st.expander("Experiment configuration"):
+        st.json({k: v for k, v in cfg.items() if k != "working_tree"})
+    for name in ("report.md", "generator.csv", "policy.csv", "simulation.csv", "sensitivity.csv"):
+        st.download_button(
+            "Download " + name,
+            blobs[name],
+            file_name=name,
+            mime="text/markdown" if name.endswith(".md") else "text/csv",
+        )
 
 
 def research():
     st.title("Research analytics")
+    if (
+        st.radio(
+            "Research study",
+            ["Original simulated study", "Final engineering evaluation"],
+            horizontal=True,
+        )
+        == "Final engineering evaluation"
+    ):
+        final_research()
+        return
     st.caption("Phase 5 · Simulated learner study")
     directory = Path(__file__).resolve().parents[1] / "reports" / "simulation"
     try:
@@ -906,16 +1026,14 @@ if "submission" in s and "replay_outputs" in s and "diagnosis" not in s:
         s.diagnosis = result.decision
         s.probe = result.selected
 
-if "learner" in s:
-    if not store().prior(s.learner).active:
-        s.clear()
-        st.rerun()
-    if "submission" in s and s.get("diagnosis"):
-        lesson = build_lesson(s.submission["question"], s.diagnosis)
-        if lesson and lesson.replay:
-            store().observe(
-                s.learner, s.memory_session, lesson.family.replay_id, s.submission["id"], "bug"
-            )
+if "learner" in s and not store().prior(s.learner).active:
+    s.clear()
+    st.rerun()
+if "submission" in s and s.get("diagnosis"):
+    lesson = build_lesson(s.submission["question"], s.diagnosis)
+    if lesson and lesson.replay:
+        db, learner, session = active_memory()
+        db.observe(learner, session, lesson.family.replay_id, s.submission["id"], "bug")
 
 {
     TUTOR: workspace,
@@ -927,3 +1045,34 @@ if "learner" in s:
     JUDGE: judge,
     RESEARCH: research,
 }[page]()
+
+if page in (OVERVIEW, TUTOR, PROGRESS, PRACTICE, QUEUE):
+    decision = adaptive_choice()
+    st.subheader("Recommended next activity")
+    st.write(
+        f"{decision.activity.title()} · {NAMES[decision.family]} · {decision.band}"
+        if decision.family
+        else "Answer the diagnostic follow-up"
+    )
+    st.caption(decision.reason)
+
+    def start_recommended():
+        if decision.activity == "review":
+            navigate(QUEUE)
+        elif decision.activity == "probe":
+            navigate(EVIDENCE)
+        else:
+            new_practice()
+            navigate(PRACTICE)
+
+    button_label = (
+        "Recommended next activity · Review Queue"
+        if page == OVERVIEW and decision.activity == "review"
+        else "Start recommended activity"
+    )
+    st.button(button_label, on_click=start_recommended)
+    if page == PRACTICE:
+        with st.expander("Revisit explanation"):
+            if current := s.get("practice_item"):
+                st.latex(current.example.steps)
+        st.button("Stop practice", on_click=navigate, args=(OVERVIEW,))
