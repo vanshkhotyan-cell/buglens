@@ -14,6 +14,8 @@ from uuid import uuid4
 import pandas as pd
 import streamlit as st
 
+from buglens.ocr_scanner import scan_math_image
+
 from buglens.final_evidence import SOURCES, digest, load_bundle
 from buglens.pedagogy.adaptive_policy import NAMES, band_for, recommend
 from buglens.pedagogy.bkt_tracer import DEFAULT_DB, MisconceptionTracer
