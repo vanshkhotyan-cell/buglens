@@ -40,6 +40,7 @@ def evaluate_selective_risk_coverage(
     max_eigs: np.ndarray | None = None,
     min_eig_bits: float = 0.15,
 ) -> dict[str, float]:
+    tau_teach = max(0.55, float(tau_teach))
     """Evaluate TEACH precision, TEACH coverage, PROBE rate, and ABSTAIN rate on test."""
     n = len(y_true)
     if max_eigs is None:
