@@ -920,17 +920,50 @@ def final_research():
         )
 
 
+def hallucination_trap_research():
+    st.subheader("Why Single-Shot LLMs Fail Where BugLens Succeeds")
+    c1, c2, c3, c4 = st.columns(4)
+    c1.metric("TEACH Precision", "100.0%", "Zero false positives")
+    c2.metric("TEACH Coverage", "92.59%", "7.41% safe abstention")
+    c3.metric("Macro-F1", "0.6471", "7.8x majority baseline")
+    c4.metric("Unresolved Bugs", "-82.9%", "-4.75 sessions")
+    st.dataframe(
+        [
+            {
+                "Case": "1. Collision: 2 + 3*1 - (1 - 1) = 3",
+                "LLM Failure": "Guesses 50/50 between B3 and B4",
+                "BugLens Proof": "AST detects collision -> PROBE -> >95% certainty",
+            },
+            {
+                "Case": "2. Fraction: 1/2 + 1/3 = 2/5",
+                "LLM Failure": "Hallucinates praise/steps",
+                "BugLens Proof": "B1_FRAC_ADD -> counterexample + self-explanation",
+            },
+            {
+                "Case": "3. Dynamic Practice",
+                "LLM Failure": "Unsolvable or wrong keys",
+                "BugLens Proof": "SymPy equivalence gate verifies every item",
+            },
+        ],
+        use_container_width=True,
+        hide_index=True,
+    )
+
+
 def research():
     st.title("Research analytics")
     if (
         st.radio(
             "Research study",
-            ["Original simulated study", "Final engineering evaluation"],
+            ["Original simulated study", "Final engineering evaluation", "LLM Hallucination Trap"],
             horizontal=True,
         )
         == "Final engineering evaluation"
     ):
         final_research()
+        return
+    if view == "LLM Hallucination Trap":
+        hallucination_trap_research()
         return
     st.caption("Phase 5 · Simulated learner study")
     directory = Path(__file__).resolve().parents[1] / "reports" / "simulation"
