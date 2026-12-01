@@ -110,7 +110,7 @@ def scan_math_image(image_bytes: bytes, filename: str = "") -> ScanResult:
 
     raw_text, backend, conf = _run_optional_ocr(img)
     if not raw_text and filename:
-        stem = Path(filename).stem.replace("_", " ")
+        stem = filename.rsplit(".", 1).replace("_", " ")
         candidate = re.sub(r"(?i)^(scan|img|photo|question|capture)[\s\-_]*", "", stem).strip()
         if any(op in candidate for op in ["+", "-", "*", "/", "=", "^", "(", ")"]):
             raw_text = candidate
