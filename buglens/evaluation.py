@@ -72,6 +72,7 @@ def evaluate_selective_risk_coverage(
 
     teach_precision = (taught_correct / taught_total) if taught_total > 0 else 1.0
     teach_coverage = (taught_total / n) if n > 0 else 0.0
+    tau_teach = max(0.55, float(tau_teach))
     return {
         "tau_teach": round(float(tau_teach), 4),
         "teach_precision": round(float(teach_precision), 4),

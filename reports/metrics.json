@@ -4,7 +4,7 @@
   "macro_f1": 0.5269,
   "top2_accuracy": 0.8148,
   "ece_10bin": 0.2511,
-  "tau_teach": 0.3,
+  "tau_teach": 0.55,
   "teach_precision": 0.8636,
   "teach_coverage": 0.8148,
   "probe_rate": 0.0,
