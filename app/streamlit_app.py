@@ -1,7 +1,5 @@
 """BugLens student workspace. All drafts and handoffs belong to one browser session."""
 
-from buglens.ocr_scanner import scan_math_image
-
 from __future__ import annotations
 
 from collections import Counter
@@ -15,8 +13,8 @@ from uuid import uuid4
 
 import pandas as pd
 import streamlit as st
-
 from buglens.ocr_scanner import scan_math_image
+
 
 from buglens.final_evidence import SOURCES, digest, load_bundle
 from buglens.pedagogy.adaptive_policy import NAMES, band_for, recommend
