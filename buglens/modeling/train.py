@@ -268,3 +268,87 @@ def train_deberta_classifier(
         opset_version=14,
     )
     return {"cal_samples": float(len(cal_labels))}
+
+
+def _featurize_records(texts: list[str], dim: int = 512) -> np.ndarray:
+    """Hash character 3-grams, word tokens, and algebraic structure into dense vectors."""
+    X = np.zeros((len(texts), dim), dtype=np.float32)
+    for i, text in enumerate(texts):
+        s = text.lower()
+        for tok in s.split():
+            X[i, hash(("w", tok)) % dim] += 1.0
+        for j in range(max(0, len(s) - 2)):
+            X[i, hash(("c", s[j : j + 3])) % dim] += 0.5
+        for sym in ["/", "(", ")", "^", "**", "+", "-", "*", "="]:
+            if sym in s:
+                X[i, hash(("op", sym)) % dim] += 2.0
+    norms = np.linalg.norm(X, axis=1, keepdims=True)
+    return X / np.maximum(norms, 1e-6)
+
+
+def train_neural_mlp_classifier(
+    train_df: pd.DataFrame,
+    cal_df: pd.DataFrame,
+    cal_p_sym: np.ndarray,
+    output_dir: Path = Path("models/neuro_mlp"),
+    hidden_dim: int = 64,
+    epochs: int = 220,
+    lr: float = 0.03,
+    l2: float = 1e-3,
+    seed: int = 42,
+) -> dict[str, float]:
+    """Train a 2-layer ReLU MLP prior (p_nn), calibrate T & alphas on cal_df, and save artifacts."""
+    rng = np.random.default_rng(seed)
+    aug_train_df = augment_with_bug_plus_slip(train_df, slip_fraction=0.15, seed=seed)
+    train_texts, y_train = prepare_training_records(aug_train_df)
+    cal_texts, y_cal = prepare_training_records(cal_df)
+
+    X_tr = _featurize_records(train_texts)
+    X_cal = _featurize_records(cal_texts)
+    n_classes = len(ALL_CLASSES)
+    in_dim = X_tr.shape[1]
+
+    W1 = rng.normal(0.0, np.sqrt(2.0 / in_dim), size=(in_dim, hidden_dim)).astype(np.float32)
+    b1 = np.zeros(hidden_dim, dtype=np.float32)
+    W2 = rng.normal(0.0, np.sqrt(2.0 / hidden_dim), size=(hidden_dim, n_classes)).astype(np.float32)
+    b2 = np.zeros(n_classes, dtype=np.float32)
+
+    Y_oh = np.eye(n_classes, dtype=np.float32)[y_train]
+    n = len(X_tr)
+
+    for _ in range(epochs):
+        h_pre = X_tr @ W1 + b1
+        h = np.maximum(0.0, h_pre)
+        logits = h @ W2 + b2
+        shifted = logits - logits.max(axis=1, keepdims=True)
+        probs = np.exp(shifted) / np.exp(shifted).sum(axis=1, keepdims=True)
+
+        d_logits = (probs - Y_oh) / n
+        dW2 = h.T @ d_logits + l2 * W2
+        db2 = d_logits.sum(axis=0)
+        dh = (d_logits @ W2.T) * (h_pre > 0.0)
+        dW1 = X_tr.T @ dh + l2 * W1
+        db1 = dh.sum(axis=0)
+
+        W2 -= lr * dW2
+        b2 -= lr * db2
+        W1 -= lr * dW1
+        b1 -= lr * db1
+
+    cal_logits = (np.maximum(0.0, X_cal @ W1 + b1) @ W2 + b2).astype(float)
+    artifact = fit_post_training_calibration(cal_logits, cal_p_sym, y_cal)
+
+    output_dir.mkdir(parents=True, exist_ok=True)
+    np.savez(output_dir / "mlp_weights.npz", W1=W1, b1=b1, W2=W2, b2=b2)
+    np.save(output_dir / "cal_logits.npy", cal_logits)
+    artifact.save(Path("models/calibration.json"))
+
+    return {
+        "temperature": artifact.temperature,
+        "alpha_0": artifact.alphas[0],
+        "alpha_1": artifact.alphas[1],
+        "alpha_2": artifact.alphas[2],
+        "tau_teach": artifact.tau_teach,
+        "cal_ece_before": artifact.cal_ece_before,
+        "cal_ece_after": artifact.cal_ece_after,
+    }

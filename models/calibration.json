@@ -1,0 +1,11 @@
+{
+  "temperature": 5.428805,
+  "alphas": [
+    0.1,
+    0.863593,
+    1.223858
+  ],
+  "tau_teach": 0.3,
+  "cal_ece_before": 0.0668,
+  "cal_ece_after": 0.0436
+}
