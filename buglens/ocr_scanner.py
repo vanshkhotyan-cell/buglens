@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 import io
+from pathlib import Path
 import re
 
 from PIL import Image, ImageOps
@@ -57,11 +58,11 @@ def split_question_and_attempt(raw_text: str) -> tuple[str, str]:
     """Split scanned text into (question, student_attempt) when both are present."""
     lines = [normalize_math_text(ln) for ln in raw_text.splitlines() if ln.strip()]
     if len(lines) >= 2:
-        q = re.sub(r"(?i)^\s*(q|question)\s*[:\-]\s*", "", lines).strip()
-        a = re.sub(r"(?i)^\s*(ans(wer)?|attempt|student)\s*[:\-]\s*", "", lines).strip()
+        q = re.sub(r"(?i)^\s*(q|question)\s*[:\-]\s*", "", lines[0]).strip()
+        a = re.sub(r"(?i)^\s*(ans(wer)?|attempt|student)\s*[:\-]\s*", "", lines[1]).strip()
         return q, a
 
-    single = lines if lines else ""
+    single = lines[0] if lines else ""
     if "=" in single:
         parts = [p.strip() for p in single.split("=") if p.strip()]
         if len(parts) == 2:
@@ -70,7 +71,7 @@ def split_question_and_attempt(raw_text: str) -> tuple[str, str]:
                 return f"{lhs} = {rhs}", ""
             return lhs, rhs
         if len(parts) >= 3:
-            return parts, parts[-1]
+            return parts[0], parts[-1]
     return single, ""
 
 

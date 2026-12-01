@@ -9,7 +9,7 @@ from buglens.ocr_scanner import normalize_math_text, scan_math_image, split_ques
 
 
 def test_normalize_unicode_math_symbols():
-    assert normalize_math_text("Simplify: 2 + 3 × 4 − (1 ÷ 1)") == "Simplify: 2 + 3 * 4 - (1 / 1)"
+    assert normalize_math_text("Simplify: 2 + 3 × 4 − (1 ÷ 1)") == "2 + 3 * 4 - (1 / 1)"
     assert normalize_math_text("Simplify 2 + 3 × 4") == "2 + 3 * 4"
     assert normalize_math_text("(x + 3)²") == "(x + 3)^2"
 
