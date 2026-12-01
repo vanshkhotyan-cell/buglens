@@ -952,14 +952,16 @@ def hallucination_trap_research():
 
 def research():
     st.title("Research analytics")
-    if (
-        st.radio(
-            "Research study",
-            ["Original simulated study", "Final engineering evaluation", "LLM Hallucination Trap"],
-            horizontal=True,
-        )
-        == "Final engineering evaluation"
-    ):
+    view = st.radio(
+        "Research study",
+        [
+            "Original simulated study",
+            "Final engineering evaluation",
+            "LLM Hallucination Trap",
+        ],
+        horizontal=True,
+    )
+    if view == "Final engineering evaluation":
         final_research()
         return
     if view == "LLM Hallucination Trap":
