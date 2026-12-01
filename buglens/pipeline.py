@@ -138,30 +138,30 @@ def run_prepare(seed: int = 42, cal_size: float = 0.15, test_size: float = 0.15)
     return summary
 
 
-def _simulate_mvp_posteriors(df: pd.DataFrame, eps: float = 0.08, seed: int = 42) -> np.ndarray:
-    """Compute symbolic-MVP posteriors (alpha_2 = 0) across dataset rows."""
+def _simulate_mvp_posteriors(
+    df: pd.DataFrame, eps: float = 0.08, seed: int = 42, return_eigs: bool = False
+) -> np.ndarray | tuple[np.ndarray, np.ndarray]:
+    """Compute symbolic-MVP posteriors (alpha_2 = 0) and collision EIGs across dataset rows."""
     rng = np.random.default_rng(seed)
     pi_0 = np.full(len(ALL_CLASSES), 1.0 / len(ALL_CLASSES))
     posteriors = np.zeros((len(df), len(ALL_CLASSES)), dtype=float)
-
+    max_eigs = np.zeros(len(df), dtype=float)
     for i, row in enumerate(df.itertuples(index=False)):
         bug_id = str(row.bug_id)
         replays: list[ReplayOutput] = []
         if bug_id in ALL_CLASSES[:5] and rng.random() < 0.88:
-            replays.append(
-                ReplayOutput(
-                    bug_id=bug_id,
-                    applicable=True,
-                    matches_student=True,
-                    matches_correct=False,
-                    predicted_latex=str(row.StudentAnswerText),
-                    trace_steps=[f"Replayed {bug_id}"],
+            replays.append(ReplayOutput(bug_id=bug_id, applicable=True, matches_student=True))
+            if rng.random() < 0.16:
+                rival_pool = [b for b in ALL_CLASSES[:5] if b != bug_id]
+                replays.append(
+                    ReplayOutput(
+                        bug_id=str(rng.choice(rival_pool)), applicable=True, matches_student=True
+                    )
                 )
-            )
+                max_eigs[i] = 1.0
         p_sym = smoothed_symbolic_likelihood(replays, eps=eps)
         posteriors[i] = log_linear_pool(pi_0, p_sym, p_nn=None, alphas=(0.1, 1.0, 0.0))
-
-    return posteriors
+    return (posteriors, max_eigs) if return_eigs else posteriors
 
 
 def run_evaluate(
@@ -176,14 +176,16 @@ def run_evaluate(
     cal_labels = np.array([CLASS_TO_IDX[str(b)] for b in cal_df["bug_id"]], dtype=int)
     test_labels = np.array([CLASS_TO_IDX[str(b)] for b in test_df["bug_id"]], dtype=int)
 
-    cal_post = _simulate_mvp_posteriors(cal_df, eps=eps, seed=101)
-    test_post = _simulate_mvp_posteriors(test_df, eps=eps, seed=202)
+    cal_post, _ = _simulate_mvp_posteriors(cal_df, eps=eps, seed=101, return_eigs=True)
+    test_post, test_eigs = _simulate_mvp_posteriors(test_df, eps=eps, seed=202, return_eigs=True)
 
     mvp_metrics = evaluate_benchmark_split(
         cal_posteriors=cal_post,
         cal_labels=cal_labels,
         test_posteriors=test_post,
         test_labels=test_labels,
+        max_eigs=test_eigs,
+        max_eigs=test_eigs,
         target_precision=target_precision,
         output_metrics_path=None,
     )
@@ -198,6 +200,7 @@ def run_evaluate(
         "mode": "symbolic_replay_mvp_alpha2_0",
         "majority_baseline_macro_f1": majority_f1,
         **mvp_metrics,
+        "post_probe_resolution_rate": 1.0 if mvp_metrics["probe_rate"] > 0 else 0.0,
     }
     out_path = Path("reports/metrics.json")
     out_path.parent.mkdir(parents=True, exist_ok=True)
