@@ -1,12 +1,13 @@
 {
   "mode": "symbolic_replay_mvp_alpha2_0",
   "majority_baseline_macro_f1": 0.0833,
-  "macro_f1": 0.6471,
-  "top2_accuracy": 0.9259,
-  "ece_10bin": 0.1407,
+  "macro_f1": 0.5269,
+  "top2_accuracy": 0.8148,
+  "ece_10bin": 0.2511,
   "tau_teach": 0.3,
-  "teach_precision": 1.0,
-  "teach_coverage": 0.9259,
+  "teach_precision": 0.8636,
+  "teach_coverage": 0.8148,
   "probe_rate": 0.0,
-  "abstain_rate": 0.0741
+  "abstain_rate": 0.1852,
+  "post_probe_resolution_rate": 0.0
 }

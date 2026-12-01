@@ -88,6 +88,7 @@ def evaluate_benchmark_split(
     test_labels: np.ndarray,
     target_precision: float = 0.90,
     output_metrics_path: Path | None = Path("reports/metrics.json"),
+    max_eigs: np.ndarray | None = None,
 ) -> dict[str, Any]:
     """Run full Step 3 evaluation: tune tau_teach on cal, report all metrics on test."""
     tau_teach = sweep_teach_threshold(cal_posteriors, cal_labels, target_precision=target_precision)
@@ -99,7 +100,9 @@ def evaluate_benchmark_split(
         ),
         "top2_accuracy": round(compute_top2_accuracy(test_posteriors, test_labels), 4),
         "ece_10bin": round(compute_ece(test_posteriors, test_labels, n_bins=10), 4),
-        **evaluate_selective_risk_coverage(test_posteriors, test_labels, tau_teach=tau_teach),
+        **evaluate_selective_risk_coverage(
+            test_posteriors, test_labels, tau_teach=tau_teach, max_eigs=max_eigs
+        ),
     }
 
     if output_metrics_path is not None:
