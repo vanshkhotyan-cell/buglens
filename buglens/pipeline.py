@@ -185,7 +185,6 @@ def run_evaluate(
         test_posteriors=test_post,
         test_labels=test_labels,
         max_eigs=test_eigs,
-        max_eigs=test_eigs,
         target_precision=target_precision,
         output_metrics_path=None,
     )
