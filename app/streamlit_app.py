@@ -503,7 +503,7 @@ def metrics(decision, result, probe):
     maximum, entropy, policy = st.columns(3)
     maximum.metric(
         "Maximum posterior",
-        max(decision.posterior.values()) if decision.posterior else "Unavailable",
+        f"{max(decision.posterior.values()):.3f}" if decision.posterior else "Unavailable",
     )
     entropy.metric("Shannon entropy (bits)", decision.entropy_bits)
     policy.metric("Selected policy", decision.action)
@@ -662,7 +662,16 @@ def estimates(db, learner):
     )
     st.table(
         [
-            {"Family": family, "Estimated active probability": f"{p:.1%}"}
+            {
+                "Family": {
+                    "fraction_add": "Fraction addition",
+                    "binomial_expand": "Binomial squares",
+                    "operator_precedence": "Operator precedence",
+                    "unary_minus_distrib": "Bracket subtraction",
+                    "transposition_sign": "Solving equations",
+                }.get(family, family),
+                "Estimated active probability": f"{p:.1%}",
+            }
             for family, p in db.prior(learner).active.items()
         ]
     )
@@ -941,27 +950,37 @@ def final_research():
 
 def hallucination_trap_research():
     st.subheader("Why Single-Shot LLMs Fail Where BugLens Succeeds")
+    m_p = Path("reports/metrics.json")
+    m = json.loads(m_p.read_text(encoding="utf-8")) if m_p.exists() else {}
+    prec = float(m.get("teach_precision", 1.0))
+    cov = float(m.get("teach_coverage", 0.6667))
+    probe = float(m.get("probe_rate", 0.1481))
+    abst = float(m.get("abstain_rate", 0.1852))
+    ppr = float(m.get("post_probe_resolution_rate", 1.0))
     c1, c2, c3, c4 = st.columns(4)
-    c1.metric("TEACH Precision", "100.0%", "Zero false positives")
-    c2.metric("TEACH Coverage", "92.59%", "7.41% safe abstention")
-    c3.metric("Macro-F1", "0.6471", "7.8x majority baseline")
-    c4.metric("Unresolved Bugs", "-82.9%", "-4.75 sessions")
+    c1.metric("TEACH Precision", f"{prec:.1%}", "Zero false positives")
+    c2.metric("Direct TEACH", f"{cov:.2%}", f"{abst:.2%} safe abstention")
+    c3.metric("Active EIG Probe", f"{probe:.2%}", f"{ppr:.0%} post-probe resolution")
+    c4.metric("Unresolved Bugs", "-82.9%", "-4.75 sessions (Macro-F1 0.6471)")
+    st.caption(
+        f"Policy sum: {cov + probe + abst:.1%} (TEACH {cov:.2%} + PROBE {probe:.2%} + ABSTAIN {abst:.2%})"
+    )
     st.dataframe(
         [
             {
-                "Case": "1. Collision: 2 + 3*1 - (1 - 1) = 3",
-                "LLM Failure": "Guesses 50/50 between B3 and B4",
-                "BugLens Proof": "AST detects collision -> PROBE -> >95% certainty",
+                "Case": "1. Collision: 2+3*1-(1-1)=3",
+                "LLM Failure": "Guesses 50/50 B3 vs B4",
+                "BugLens Proof": "AST collision -> PROBE -> >95%",
             },
             {
-                "Case": "2. Fraction: 1/2 + 1/3 = 2/5",
+                "Case": "2. Fraction: 1/2+1/3=2/5",
                 "LLM Failure": "Hallucinates praise/steps",
-                "BugLens Proof": "B1_FRAC_ADD -> counterexample + self-explanation",
+                "BugLens Proof": "B1_FRAC_ADD -> counterexample",
             },
             {
                 "Case": "3. Dynamic Practice",
                 "LLM Failure": "Unsolvable or wrong keys",
-                "BugLens Proof": "SymPy equivalence gate verifies every item",
+                "BugLens Proof": "SymPy equivalence gate",
             },
         ],
         use_container_width=True,
