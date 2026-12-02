@@ -781,7 +781,7 @@ def overview():
         queue = review_queue(db, s.learner, s.memory_session)
         sessions = db.sessions(s.learner)
         st.caption("Anonymous learner profile connected")
-        performance(events)
+        performance(events, show_streak=False)
         st.metric("Eligible reviews", len(queue))
         st.caption(
             f"Current session started (UTC) · {next(r['started'] for r in sessions if r['id'] == s.memory_session)}"
