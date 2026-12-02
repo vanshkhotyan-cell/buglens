@@ -1081,7 +1081,17 @@ def research():
     )
 
 
-st.html('<div class="brand"><i aria-hidden="true"></i>BugLens</div>')
+b_col, t_col = st.columns([5, 1])
+b_col.html('<div class="brand"><i aria-hidden="true"></i>BugLens</div>')
+if (
+    t_col.radio(
+        "Theme", ["Dark", "Light"], horizontal=True, label_visibility="collapsed", key="ui_theme"
+    )
+    == "Light"
+):
+    st.html(
+        "<style>.stApp,[data-testid=stAppViewContainer],[data-testid=stHeader]{background:#f8fafc!important;color:#0f172a!important}h1,h2,h3,h4,p,label,span,div,[data-testid=stMarkdownContainer]{color:#0f172a!important}[data-testid=stMetric],[data-testid=stExpander],[data-baseweb=input],[data-baseweb=select]>div{background:#fff!important;border-color:#cbd5e1!important}</style>"
+    )
 page = st.radio(
     "Workspace navigation",
     list(DESTINATIONS),
