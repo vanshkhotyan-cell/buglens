@@ -640,7 +640,7 @@ def performance(events):
     total.metric("Verified practice attempts", attempts, border=True)
     hits.metric("Correct practice responses", correct, border=True)
     rate.metric("Practice accuracy", f"{correct / attempts:.1%}" if attempts else "--", border=True)
-    m_streak.metric("Verified mastery streak", f"{streak} solved", border=True)
+    m_streak.metric("Verified mastery streak", streak, border=True)
     st.caption(
         "Accuracy counts correct responses divided by practice responses classified as correct or a known rule error. Each practice question contributes its first saved response."
     )
