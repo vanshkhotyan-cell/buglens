@@ -640,7 +640,9 @@ def performance(events, show_streak: bool = True):
     cols[0].metric("Verified practice attempts", attempts, border=True)
     cols[1].metric("Correct practice responses", correct, border=True)
     cols[2].metric(
-        "Practice accuracy", f"{correct / attempts:.1%}" if attempts else "–", border=True
+        cols[2].metric(
+            "Practice accuracy", f"{correct / attempts:.1%}" if attempts else "-", border=True
+        )
     )
     if show_streak:
         cols[3].metric("Verified mastery streak", streak, border=True)
