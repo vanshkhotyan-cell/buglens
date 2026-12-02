@@ -630,10 +630,17 @@ def feedback(outcome):
 
 def performance(events):
     attempts, correct = practice_metrics(events)
-    total, hits, rate = st.columns(3)
+    streak = 0
+    for ev in reversed([x for x in events if x.get("kind") == "practice"]):
+        if ev.get("evidence") == "correct":
+            streak += 1
+        else:
+            break
+    total, hits, rate, m_streak = st.columns(4)
     total.metric("Verified practice attempts", attempts, border=True)
     hits.metric("Correct practice responses", correct, border=True)
-    rate.metric("Practice accuracy", f"{correct / attempts:.1%}" if attempts else "—", border=True)
+    rate.metric("Practice accuracy", f"{correct / attempts:.1%}" if attempts else "--", border=True)
+    m_streak.metric("Verified mastery streak", f"{streak} solved", border=True)
     st.caption(
         "Accuracy counts correct responses divided by practice responses classified as correct or a known rule error. Each practice question contributes its first saved response."
     )
