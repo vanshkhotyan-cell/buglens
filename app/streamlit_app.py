@@ -839,31 +839,46 @@ def overview():
 
 def progress():
     st.title(PROGRESS)
-    profiles = ["Guest (Session)", "Aarav (Grade 7)", "Diya (Grade 8)"]
+    reg_p = Path("data/student_profiles.json")
+    reg = json.loads(reg_p.read_text(encoding="utf-8")) if reg_p.exists() else {}
     cur = s.get("active_profile", "Guest (Session)")
-    sel = st.selectbox(
-        "Student profile (SQLite persistent)",
-        profiles,
-        index=profiles.index(cur) if cur in profiles else 0,
-        key="profile_sel",
+    mode = st.radio(
+        "Session mode",
+        ["Guest (Session)", "Student Sign-In"],
+        index=0 if cur == "Guest (Session)" else 1,
+        horizontal=True,
+        key="auth_mode",
     )
-    if sel != cur:
-        s["active_profile"] = sel
-        if sel == "Guest (Session)":
+    sel = "Guest (Session)"
+    if mode == "Guest (Session)":
+        if cur != "Guest (Session)":
+            s["active_profile"] = "Guest (Session)"
             s.pop("learner", None)
             s.pop("memory_session", None)
-        else:
+            st.rerun()
+    else:
+        c1, c2 = st.columns([3, 1])
+        name_in = c1.text_input(
+            "Student Name or Roll ID",
+            value="" if cur == "Guest (Session)" else cur,
+            placeholder="e.g., Vansh_G8",
+            key="login_name",
+        ).strip()
+        if c2.button("Sign In / Load", key="login_btn") and name_in:
             pdb = store()
-            pmap = s.setdefault("profile_ids", {})
-            if sel not in pmap:
-                pmap[sel] = pdb.create_learner()
-            s["learner"] = pmap[sel]
-            s["memory_session"] = pdb.start_session(pmap[sel], "practice")
-        st.rerun()
+            if name_in not in reg:
+                reg[name_in] = pdb.create_learner()
+                reg_p.parent.mkdir(parents=True, exist_ok=True)
+                reg_p.write_text(json.dumps(reg, indent=2), encoding="utf-8")
+            s["active_profile"] = name_in
+            s["learner"] = reg[name_in]
+            s["memory_session"] = pdb.start_session(reg[name_in], "practice")
+            st.rerun()
+        sel = s.get("active_profile", "Guest (Session)")
     st.caption(
         "Guest activity lasts for this browser session."
         if "learner" not in s
-        else f"Persistent SQLite profile active: {sel} (ID: {s.learner[:8]})"
+        else f"Signed in as {sel} (SQLite ID: {s.learner[:8]})"
     )
     st.button("Open Overview", on_click=navigate, args=(OVERVIEW,))
     db, learner, _ = active_memory()
