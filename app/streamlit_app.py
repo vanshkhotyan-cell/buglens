@@ -1204,7 +1204,10 @@ if (
     == "Light"
 ):
     st.html(
-        "<style>.stApp,[data-testid=stAppViewContainer],[data-testid=stHeader]{background:#f8fafc!important;color:#0f172a!important}h1,h2,h3,h4,p,label,span,div,[data-testid=stMarkdownContainer]{color:#0f172a!important}[data-testid=stMetric],[data-testid=stExpander],[data-baseweb=input],[data-baseweb=select]>div{background:#fff!important;border-color:#cbd5e1!important}</style>"
+        st.markdown(
+            "<style>:root{color-scheme:light!important}.stApp,[data-testid=stAppViewContainer],[data-testid=stHeader],[data-testid=stSidebar]{background:#f8fafc!important;color:#0f172a!important}h1,h2,h3,h4,p,label,[data-testid=stWidgetLabel] *,[data-testid=stCaptionContainer] *{color:#0f172a!important}[data-baseweb=select],[data-baseweb=select] > div,[data-baseweb=select] div,[data-baseweb=popover],[role=listbox],[role=option],input,textarea,[data-baseweb=input],[data-baseweb=textarea],[data-testid=stMetric],[data-testid=stExpander],[data-testid=stAlert],[data-testid=stNotification],[role=alert],[data-testid=stSegmentedControl],[data-baseweb=button-group],[data-baseweb=button-group] button{background-color:#ffffff!important;color:#0f172a!important;border-color:#cbd5e1!important}[data-baseweb=select] span,[data-baseweb=select] svg,[data-testid=stMetric] *,[data-testid=stExpander] summary *,[data-testid=stAlert] *,[data-testid=stSegmentedControl] button:not([aria-pressed=true]) *{color:#0f172a!important}button[kind=secondary],[data-testid=stBaseButton-secondary],[data-testid=stPopover] button{background-color:#ffffff!important;color:#0f172a!important;border-color:#cbd5e1!important}button[kind=secondary] *,[data-testid=stBaseButton-secondary] *,[data-testid=stPopover] button *{color:#0f172a!important}button[kind=primary],[data-testid=stBaseButton-primary],[aria-pressed=true],[data-testid=stRadio] label:has(input:checked){background-color:#2563eb!important;color:#ffffff!important;border-color:#1d4ed8!important}button[kind=primary] *,[data-testid=stBaseButton-primary] *,[aria-pressed=true] *,[data-testid=stRadio] label:has(input:checked) *{color:#ffffff!important}</style>",
+            unsafe_allow_html=True,
+        )
     )
 st.markdown(
     '<div id="buglens-nav"></div><style>div:has(#buglens-nav) + div, .stElementContainer:has(#buglens-nav) + .stElementContainer{display:none!important}</style>',
