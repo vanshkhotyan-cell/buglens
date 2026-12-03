@@ -1173,8 +1173,29 @@ def research():
     )
 
 
-b_col, t_col = st.columns([5, 1])
-b_col.html('<div class="brand"><i aria-hidden="true"></i>BugLens</div>')
+m_col, b_col, q_col, t_col = st.columns([0.55, 3.65, 2.3, 1.1])
+with m_col.popover("☰"):
+    student_pages = [OVERVIEW, TUTOR, EVIDENCE, PRACTICE, PROGRESS, QUEUE]
+    cur_s = s.get("page") if s.get("page") in student_pages else TUTOR
+    st.radio(
+        "Student Workspace",
+        student_pages,
+        index=student_pages.index(cur_s),
+        format_func=DESTINATIONS.__getitem__,
+        label_visibility="collapsed",
+        key="nav_left_radio",
+        on_change=lambda: navigate(s["nav_left_radio"]),
+    )
+b_col.html('<div class="brand" style="margin:0"><i aria-hidden="true"></i>BugLens</div>')
+q_col.segmented_control(
+    "Evaluator Views",
+    [JUDGE, RESEARCH],
+    default=s.get("page") if s.get("page") in (JUDGE, RESEARCH) else None,
+    format_func=DESTINATIONS.__getitem__,
+    label_visibility="collapsed",
+    key="nav_right_seg",
+    on_change=lambda: navigate(s["nav_right_seg"]) if s.get("nav_right_seg") else None,
+)
 if (
     t_col.radio(
         "Theme", ["Dark", "Light"], horizontal=True, label_visibility="collapsed", key="ui_theme"
@@ -1184,6 +1205,10 @@ if (
     st.html(
         "<style>.stApp,[data-testid=stAppViewContainer],[data-testid=stHeader]{background:#f8fafc!important;color:#0f172a!important}h1,h2,h3,h4,p,label,span,div,[data-testid=stMarkdownContainer]{color:#0f172a!important}[data-testid=stMetric],[data-testid=stExpander],[data-baseweb=input],[data-baseweb=select]>div{background:#fff!important;border-color:#cbd5e1!important}</style>"
     )
+st.markdown(
+    '<div id="buglens-nav"></div><style>div:has(#buglens-nav) + div, .stElementContainer:has(#buglens-nav) + .stElementContainer{display:none!important}</style>',
+    unsafe_allow_html=True,
+)
 page = st.radio(
     "Workspace navigation",
     list(DESTINATIONS),
