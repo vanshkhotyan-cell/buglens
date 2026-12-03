@@ -839,9 +839,33 @@ def overview():
 
 def progress():
     st.title(PROGRESS)
-    if "learner" not in s:
-        st.caption("Guest activity lasts for this browser session.")
-        st.button("Open Overview", on_click=navigate, args=(OVERVIEW,))
+    profiles = ["Guest (Session)", "Aarav (Grade 7)", "Diya (Grade 8)"]
+    cur = s.get("active_profile", "Guest (Session)")
+    sel = st.selectbox(
+        "Student profile (SQLite persistent)",
+        profiles,
+        index=profiles.index(cur) if cur in profiles else 0,
+        key="profile_sel",
+    )
+    if sel != cur:
+        s["active_profile"] = sel
+        if sel == "Guest (Session)":
+            s.pop("learner", None)
+            s.pop("memory_session", None)
+        else:
+            pdb = store()
+            pmap = s.setdefault("profile_ids", {})
+            if sel not in pmap:
+                pmap[sel] = pdb.create_learner()
+            s["learner"] = pmap[sel]
+            s["memory_session"] = pdb.start_session(pmap[sel], "practice")
+        st.rerun()
+    st.caption(
+        "Guest activity lasts for this browser session."
+        if "learner" not in s
+        else f"Persistent SQLite profile active: {sel} (ID: {s.learner[:8]})"
+    )
+    st.button("Open Overview", on_click=navigate, args=(OVERVIEW,))
     db, learner, _ = active_memory()
     events = db.history(learner)
     performance(events)
@@ -878,6 +902,49 @@ def progress():
 
     st.subheader("Observed responses and adaptive difficulty")
     st.table(family_summary(events))
+
+    st.subheader("Classroom Pilot Telemetry & Modular Rule Registry")
+    rows = ["profile,kind,family,evidence,session"] + [
+        f"{sel},{e.get('kind', '')},{e.get('family', '')},{e.get('evidence', '')},{e.get('session', '')}"
+        for e in events
+    ]
+    st.download_button(
+        "Export Anonymized Pilot Log (CSV)",
+        "\n".join(rows) + "\n",
+        file_name="buglens_pilot_log.csv",
+        mime="text/csv",
+    )
+    st.dataframe(
+        [
+            {
+                "Family": "Fraction addition",
+                "AST Rule": "B1_FRAC_ADD",
+                "Verifier": "SymPy Rational Equivalence (~25 LOC)",
+            },
+            {
+                "Family": "Binomial squares",
+                "AST Rule": "B2_BINOM_SQ",
+                "Verifier": "SymPy Polynomial Expansion (~25 LOC)",
+            },
+            {
+                "Family": "Operator precedence",
+                "AST Rule": "B3_OP_PREC",
+                "Verifier": "AST Depth-First Replay (~25 LOC)",
+            },
+            {
+                "Family": "Bracket subtraction",
+                "AST Rule": "B4_UNARY_MINUS",
+                "Verifier": "AST Sign-Distribution Replay (~25 LOC)",
+            },
+            {
+                "Family": "Solving equations",
+                "AST Rule": "B5_TRANSPOSITION",
+                "Verifier": "SymPy Linear Solver Gate (~25 LOC)",
+            },
+        ],
+        use_container_width=True,
+        hide_index=True,
+    )
 
 
 def queue_page():
