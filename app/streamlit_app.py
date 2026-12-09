@@ -1347,17 +1347,42 @@ st.markdown(
     "<style>#MainMenu,header[data-testid=stHeader],[data-testid=stToolbar],[data-testid=stDecoration],footer{display:none!important}.block-container{padding-top:1rem!important;padding-bottom:2rem!important;max-width:1280px!important}.ide-topbar{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.ide-logo{font-size:1.38rem;font-weight:800;letter-spacing:-0.02em;background:linear-gradient(135deg,#38bdf8 0%,#818cf8 55%,#34d399 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent}.ide-pill{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:999px;font-size:0.72rem;font-weight:600;letter-spacing:0.03em;background:rgba(15,23,42,0.85);border:1px solid rgba(56,189,248,0.32);color:#bae6fd}.role-badge{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:999px;font-size:0.72rem;font-weight:700;background:rgba(37,99,235,0.22);border:1px solid rgba(96,165,250,0.45);color:#93c5fd}.ide-dot{width:7px;height:7px;border-radius:50%;background:#10b981;box-shadow:0 0 8px #10b981}div[class*=st-key-math_canvas]{background:radial-gradient(circle at top right,rgba(56,189,248,0.12),transparent 55%),linear-gradient(180deg,rgba(15,23,42,0.94),rgba(9,14,28,0.98))!important;border:1px solid rgba(56,189,248,0.32)!important;border-radius:16px!important;padding:1.15rem 1.35rem!important;box-shadow:0 16px 36px -12px rgba(2,6,23,0.85)!important}div[class*=st-key-response_card],[data-testid=stVerticalBlockBorderWrapper]{background:rgba(15,23,42,0.72)!important;backdrop-filter:blur(12px)!important;border:1px solid rgba(148,163,184,0.22)!important;border-radius:16px!important;box-shadow:0 12px 30px -10px rgba(2,6,23,0.75)!important}[data-testid=stMetric]{background:linear-gradient(145deg,rgba(15,23,42,0.9),rgba(30,41,59,0.65))!important;border:1px solid rgba(56,189,248,0.24)!important;border-radius:14px!important;padding:14px 16px!important}button[kind=primary],[data-testid=stBaseButton-primary]{background:linear-gradient(135deg,#2563eb 0%,#0284c7 100%)!important;border:1px solid rgba(125,211,252,0.45)!important;border-radius:10px!important;font-weight:600!important}.hub-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:10px 0 16px 0}.hub-card{background:rgba(15,23,42,0.86);border:1px solid rgba(56,189,248,0.24);border-radius:14px;padding:14px 16px}@media (max-width: 768px){.block-container{padding-left:0.65rem!important;padding-right:0.65rem!important}[data-testid=stHorizontalBlock]{flex-direction:column!important}[data-testid=stColumn]{width:100%!important;flex:1 1 100%!important;min-width:100%!important}.hub-grid{grid-template-columns:1fr!important}button,[data-baseweb=select]>div,input,textarea{min-height:44px!important}[data-testid=stSegmentedControl],[data-baseweb=button-group]{overflow-x:auto!important;flex-wrap:nowrap!important}}</style>",
     unsafe_allow_html=True,
 )
-_ribbon_pages = [OVERVIEW, TUTOR, EVIDENCE, PRACTICE, PROGRESS, QUEUE, JUDGE, RESEARCH]
-_cur_pg = s.get("page") if s.get("page") in _ribbon_pages else TUTOR
+_MENTOR_KEY = "Mentor Hub"
+_ADMIN_KEY = "Admin Console"
+_ribbon_labels = {**DESTINATIONS, _MENTOR_KEY: "Mentor Hub", _ADMIN_KEY: "Admin Console"}
+_ribbon_pages = [OVERVIEW, TUTOR, EVIDENCE, PRACTICE, PROGRESS, QUEUE, _MENTOR_KEY, _ADMIN_KEY]
+_cur_pg = (
+    s.get("custom_view")
+    if s.get("custom_view") in (_MENTOR_KEY, _ADMIN_KEY)
+    else (s.get("page") if s.get("page") in _ribbon_pages else TUTOR)
+)
+
+
+def _on_ribbon_change():
+    _pick = s.get("desktop_ribbon_nav")
+    if _pick in (_MENTOR_KEY, _ADMIN_KEY):
+        s["custom_view"] = _pick
+    elif _pick:
+        s["custom_view"] = None
+        navigate(_pick)
+
+
 st.segmented_control(
     "Desktop Navigation Ribbon",
     _ribbon_pages,
     default=_cur_pg,
-    format_func=DESTINATIONS.__getitem__,
+    format_func=_ribbon_labels.__getitem__,
     label_visibility="collapsed",
     key="desktop_ribbon_nav",
-    on_change=lambda: navigate(s["desktop_ribbon_nav"]) if s.get("desktop_ribbon_nav") else None,
+    on_change=_on_ribbon_change,
 )
+_hub_state = _load_hub()
+if _hub_state.get("announcements") and s.get("custom_view") not in (_MENTOR_KEY, _ADMIN_KEY):
+    _la = _hub_state["announcements"][0]
+    st.markdown(
+        f'<div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;background:rgba(30,58,138,0.28);border:1px solid rgba(96,165,250,0.42);border-radius:12px;padding:8px 14px;margin:4px 0 10px 0;font-size:0.82rem;color:#dbeafe"><span>📢 <b>{_la.get("title", "Class Notice")}:</b> {_la.get("body", "")}</span><span style="font-size:0.74rem;color:#93c5fd">Posted by {_la.get("author", "Mentor")}</span></div>',
+        unsafe_allow_html=True,
+    )
 st.markdown(
     '<div id="buglens-nav"></div><style>div:has(#buglens-nav) + div, .stElementContainer:has(#buglens-nav) + .stElementContainer{display:none!important}</style>',
     unsafe_allow_html=True,
