@@ -1302,34 +1302,13 @@ def research():
     )
 
 
-m_col, b_col, q_col, t_col = st.columns([0.55, 3.65, 2.3, 1.1])
-with m_col.popover("☰"):
-    student_pages = [OVERVIEW, TUTOR, EVIDENCE, PRACTICE, PROGRESS, QUEUE]
-    cur_s = s.get("page") if s.get("page") in student_pages else TUTOR
-    st.radio(
-        "Student Workspace",
-        student_pages,
-        index=student_pages.index(cur_s),
-        format_func=DESTINATIONS.__getitem__,
-        label_visibility="collapsed",
-        key="nav_left_radio",
-        on_change=lambda: navigate(s["nav_left_radio"]),
-    )
+b_col, t_col = st.columns([5.8, 1.2])
+_role_now = s.get("portal_role", "Student")
+_user_now = s.get("active_profile", "Guest Session")
 b_col.html(
-    '<div class="ide-topbar"><span class="ide-logo">BugLens</span><span class="ide-pill"><span class="ide-dot"></span>NEURO-SYMBOLIC IDE • &lt;1 MS CPU • ECE 0.0436</span></div>'
-)
-st.markdown(
-    "<style>#MainMenu,header[data-testid=stHeader],[data-testid=stToolbar],[data-testid=stDecoration],footer{display:none!important}.block-container{padding-top:1.1rem!important;padding-bottom:2rem!important;max-width:1280px!important}.ide-topbar{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.ide-logo{font-size:1.35rem;font-weight:800;letter-spacing:-0.02em;background:linear-gradient(135deg,#38bdf8 0%,#818cf8 55%,#34d399 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent}.ide-pill{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:999px;font-size:0.72rem;font-weight:600;letter-spacing:0.03em;background:rgba(15,23,42,0.85);border:1px solid rgba(56,189,248,0.32);color:#bae6fd}.ide-dot{width:7px;height:7px;border-radius:50%;background:#10b981;box-shadow:0 0 8px #10b981}div[class*=st-key-math_canvas]{background:radial-gradient(circle at top right,rgba(56,189,248,0.12),transparent 55%),linear-gradient(180deg,rgba(15,23,42,0.94),rgba(9,14,28,0.98))!important;border:1px solid rgba(56,189,248,0.32)!important;border-radius:16px!important;padding:1.15rem 1.35rem!important;box-shadow:0 16px 36px -12px rgba(2,6,23,0.85)!important}div[class*=st-key-response_card],[data-testid=stVerticalBlockBorderWrapper]{background:rgba(15,23,42,0.72)!important;backdrop-filter:blur(12px)!important;border:1px solid rgba(148,163,184,0.22)!important;border-radius:16px!important;box-shadow:0 12px 30px -10px rgba(2,6,23,0.75)!important;transition:border-color 0.2s ease,transform 0.2s ease}div[class*=st-key-response_card]:hover{border-color:rgba(56,189,248,0.42)!important}[data-testid=stMetric]{background:linear-gradient(145deg,rgba(15,23,42,0.9),rgba(30,41,59,0.65))!important;border:1px solid rgba(56,189,248,0.24)!important;border-radius:14px!important;padding:14px 16px!important;box-shadow:0 8px 24px -8px rgba(2,6,23,0.7)!important}button[kind=primary],[data-testid=stBaseButton-primary]{background:linear-gradient(135deg,#2563eb 0%,#0284c7 100%)!important;border:1px solid rgba(125,211,252,0.45)!important;border-radius:10px!important;font-weight:600!important;box-shadow:0 6px 20px -4px rgba(37,99,235,0.55)!important;transition:all 0.18s ease!important}button[kind=primary]:hover,[data-testid=stBaseButton-primary]:hover{transform:translateY(-1px)!important;box-shadow:0 10px 26px -4px rgba(56,189,248,0.65)!important}@media (max-width: 768px){.block-container{padding-left:0.65rem!important;padding-right:0.65rem!important;padding-top:0.65rem!important}[data-testid=stHorizontalBlock]{flex-direction:column!important;gap:0.55rem!important}[data-testid=stColumn]{width:100%!important;flex:1 1 100%!important;min-width:100%!important}button,[data-baseweb=select] > div,input,textarea{min-height:44px!important;font-size:15px!important}.ide-topbar{justify-content:space-between!important}.ide-pill{font-size:0.64rem!important;padding:2px 8px!important}[data-testid=stSegmentedControl],[data-baseweb=button-group]{overflow-x:auto!important;flex-wrap:nowrap!important;-webkit-overflow-scrolling:touch!important}}.desktop-ribbon{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;background:rgba(15,23,42,0.88);border:1px solid rgba(56,189,248,0.28);border-radius:14px;padding:8px 14px;margin:6px 0 12px 0;backdrop-filter:blur(12px)}.role-badge{display:inline-flex;align-items:center;gap:6px;padding:4px 11px;border-radius:999px;font-size:0.75rem;font-weight:700;background:rgba(37,99,235,0.22);border:1px solid rgba(96,165,250,0.45);color:#93c5fd}.hub-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:10px 0 16px 0}@media (max-width: 768px){.hub-grid{grid-template-columns:1fr!important}}.hub-card{background:rgba(15,23,42,0.86);border:1px solid rgba(56,189,248,0.24);border-radius:14px;padding:14px 16px}</style>",
-    unsafe_allow_html=True,
-)
-q_col.segmented_control(
-    "Evaluator Views",
-    [JUDGE, RESEARCH],
-    default=s.get("page") if s.get("page") in (JUDGE, RESEARCH) else None,
-    format_func=DESTINATIONS.__getitem__,
-    label_visibility="collapsed",
-    key="nav_right_seg",
-    on_change=lambda: navigate(s["nav_right_seg"]) if s.get("nav_right_seg") else None,
+    f'<div class="ide-topbar"><span class="ide-logo">BugLens</span>'
+    '<span class="ide-pill"><span class="ide-dot"></span>NEURO-SYMBOLIC IDE • &lt;1 MS CPU • ECE 0.0436</span>'
+    f'<span class="role-badge">{_role_now} • {_user_now}</span></div>'
 )
 if (
     t_col.radio(
@@ -1338,20 +1317,11 @@ if (
     == "Light"
 ):
     st.markdown(
-        "<style>:root{color-scheme:light!important}.stApp,[data-testid=stAppViewContainer],[data-testid=stHeader],[data-testid=stSidebar]{background:#f8fafc!important;color:#0f172a!important}h1,h2,h3,h4,p,label,[data-testid=stWidgetLabel] *,[data-testid=stCaptionContainer] *{color:#0f172a!important}.brand{color:#0f172a!important;-webkit-text-fill-color:#0f172a!important;background:none!important}[data-baseweb=select],[data-baseweb=select] > div,[data-baseweb=select] div,[data-baseweb=popover],[role=listbox],[role=option],input,textarea,[data-baseweb=input],[data-baseweb=textarea],[data-testid=stMetric],[data-testid=stExpander],[data-testid=stAlert],[data-testid=stNotification],[role=alert]{background-color:#ffffff!important;color:#0f172a!important;border-color:#cbd5e1!important}[data-baseweb=select] span,[data-baseweb=select] svg,[data-testid=stMetric] *,[data-testid=stExpander] summary *,[data-testid=stAlert] *{color:#0f172a!important}[data-testid=stSegmentedControl],[data-baseweb=button-group]{background:#e2e8f0!important;border:1px solid #94a3b8!important;border-radius:10px!important}[data-testid=stSegmentedControl] button,[data-baseweb=button-group] button{background:transparent!important;color:#0f172a!important}[data-testid=stSegmentedControl] button *,[data-baseweb=button-group] button *{color:#0f172a!important}button[kind=secondary],[data-testid=stBaseButton-secondary],[data-testid=stPopover] button{background-color:#ffffff!important;color:#0f172a!important;border-color:#cbd5e1!important}button[kind=secondary] *,[data-testid=stBaseButton-secondary] *,[data-testid=stPopover] button *{color:#0f172a!important}button[kind=primary],[data-testid=stBaseButton-primary],[aria-pressed=true],[data-testid=stRadio] label:has(input:checked){background-color:#2563eb!important;color:#ffffff!important;border-color:#1d4ed8!important}button[kind=primary] *,[data-testid=stBaseButton-primary] *,[aria-pressed=true] *,[data-testid=stRadio] label:has(input:checked) *{color:#ffffff!important}</style>",
+        "<style>:root{color-scheme:light!important}.stApp,[data-testid=stAppViewContainer],[data-testid=stHeader],[data-testid=stSidebar]{background:#f8fafc!important;color:#0f172a!important}h1,h2,h3,h4,p,label,[data-testid=stWidgetLabel] *,[data-testid=stCaptionContainer] *{color:#0f172a!important}[data-baseweb=select],[data-baseweb=select] > div,[data-baseweb=select] div,[data-baseweb=popover],[role=listbox],[role=option],input,textarea,[data-baseweb=input],[data-baseweb=textarea],[data-testid=stMetric],[data-testid=stExpander],[data-testid=stAlert],[data-testid=stNotification],[role=alert]{background-color:#ffffff!important;color:#0f172a!important;border-color:#cbd5e1!important}[data-baseweb=select] span,[data-baseweb=select] svg,[data-testid=stMetric] *,[data-testid=stExpander] summary *,[data-testid=stAlert] *{color:#0f172a!important}[data-testid=stSegmentedControl],[data-baseweb=button-group]{background:#e2e8f0!important;border:1px solid #94a3b8!important;border-radius:10px!important}[data-testid=stSegmentedControl] button,[data-baseweb=button-group] button{background:transparent!important;color:#0f172a!important}[data-testid=stSegmentedControl] button *,[data-baseweb=button-group] button *{color:#0f172a!important}button[kind=secondary],[data-testid=stBaseButton-secondary]{background-color:#ffffff!important;color:#0f172a!important;border-color:#cbd5e1!important}button[kind=secondary] *,[data-testid=stBaseButton-secondary] *{color:#0f172a!important}button[kind=primary],[data-testid=stBaseButton-primary],[aria-pressed=true],[data-testid=stRadio] label:has(input:checked){background-color:#2563eb!important;color:#ffffff!important;border-color:#1d4ed8!important}button[kind=primary] *,[data-testid=stBaseButton-primary] *,[aria-pressed=true] *,[data-testid=stRadio] label:has(input:checked) *{color:#ffffff!important}</style>",
         unsafe_allow_html=True,
     )
 st.markdown(
-    '<div id="buglens-nav"></div><style>div:has(#buglens-nav) + div, .stElementContainer:has(#buglens-nav) + .stElementContainer{display:none!important}</style>',
-    unsafe_allow_html=True,
-)
-_role_now = s.get("portal_role", "Student")
-_user_now = s.get("active_profile", "Guest Session")
-st.markdown(
-    f'<div class="desktop-ribbon">'
-    f'<span class="role-badge">Active Role: {_role_now} • {_user_now}</span>'
-    '<span style="font-size:0.76rem;color:#94a3b8">Adaptive Desktop &amp; Mobile Workspace • Offline Ready</span>'
-    "</div>",
+    "<style>#MainMenu,header[data-testid=stHeader],[data-testid=stToolbar],[data-testid=stDecoration],footer{display:none!important}.block-container{padding-top:1rem!important;padding-bottom:2rem!important;max-width:1280px!important}.ide-topbar{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.ide-logo{font-size:1.38rem;font-weight:800;letter-spacing:-0.02em;background:linear-gradient(135deg,#38bdf8 0%,#818cf8 55%,#34d399 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent}.ide-pill{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:999px;font-size:0.72rem;font-weight:600;letter-spacing:0.03em;background:rgba(15,23,42,0.85);border:1px solid rgba(56,189,248,0.32);color:#bae6fd}.role-badge{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:999px;font-size:0.72rem;font-weight:700;background:rgba(37,99,235,0.22);border:1px solid rgba(96,165,250,0.45);color:#93c5fd}.ide-dot{width:7px;height:7px;border-radius:50%;background:#10b981;box-shadow:0 0 8px #10b981}div[class*=st-key-math_canvas]{background:radial-gradient(circle at top right,rgba(56,189,248,0.12),transparent 55%),linear-gradient(180deg,rgba(15,23,42,0.94),rgba(9,14,28,0.98))!important;border:1px solid rgba(56,189,248,0.32)!important;border-radius:16px!important;padding:1.15rem 1.35rem!important;box-shadow:0 16px 36px -12px rgba(2,6,23,0.85)!important}div[class*=st-key-response_card],[data-testid=stVerticalBlockBorderWrapper]{background:rgba(15,23,42,0.72)!important;backdrop-filter:blur(12px)!important;border:1px solid rgba(148,163,184,0.22)!important;border-radius:16px!important;box-shadow:0 12px 30px -10px rgba(2,6,23,0.75)!important}[data-testid=stMetric]{background:linear-gradient(145deg,rgba(15,23,42,0.9),rgba(30,41,59,0.65))!important;border:1px solid rgba(56,189,248,0.24)!important;border-radius:14px!important;padding:14px 16px!important}button[kind=primary],[data-testid=stBaseButton-primary]{background:linear-gradient(135deg,#2563eb 0%,#0284c7 100%)!important;border:1px solid rgba(125,211,252,0.45)!important;border-radius:10px!important;font-weight:600!important}.hub-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:10px 0 16px 0}.hub-card{background:rgba(15,23,42,0.86);border:1px solid rgba(56,189,248,0.24);border-radius:14px;padding:14px 16px}@media (max-width: 768px){.block-container{padding-left:0.65rem!important;padding-right:0.65rem!important}[data-testid=stHorizontalBlock]{flex-direction:column!important}[data-testid=stColumn]{width:100%!important;flex:1 1 100%!important;min-width:100%!important}.hub-grid{grid-template-columns:1fr!important}button,[data-baseweb=select]>div,input,textarea{min-height:44px!important}[data-testid=stSegmentedControl],[data-baseweb=button-group]{overflow-x:auto!important;flex-wrap:nowrap!important}}</style>",
     unsafe_allow_html=True,
 )
 _ribbon_pages = [OVERVIEW, TUTOR, EVIDENCE, PRACTICE, PROGRESS, QUEUE, JUDGE, RESEARCH]
@@ -1364,6 +1334,10 @@ st.segmented_control(
     label_visibility="collapsed",
     key="desktop_ribbon_nav",
     on_change=lambda: navigate(s["desktop_ribbon_nav"]) if s.get("desktop_ribbon_nav") else None,
+)
+st.markdown(
+    '<div id="buglens-nav"></div><style>div:has(#buglens-nav) + div, .stElementContainer:has(#buglens-nav) + .stElementContainer{display:none!important}</style>',
+    unsafe_allow_html=True,
 )
 page = st.radio(
     "Workspace navigation",
