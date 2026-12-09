@@ -805,45 +805,68 @@ def review_items(db, learner, session, prefix):
 def overview():
     st.title(OVERVIEW)
     st.markdown(
-        '<div class="hub-card" style="margin-bottom:14px">'
-        '<div style="font-size:0.75rem;font-weight:700;letter-spacing:0.06em;color:#38bdf8;text-transform:uppercase;margin-bottom:4px">About BugLens • Neuro-Symbolic Adaptive Tutoring Platform</div>'
-        '<div style="font-size:0.95rem;color:#e2e8f0;line-height:1.5">BugLens diagnoses <b>why</b> algebra mistakes happen by combining zero-<code>eval</code> AST perturbation replay, SymPy counterexample verification, and a calibrated <code>&lt;1 ms</code> CPU neural prior (<code>ECE = 0.0436</code>)—running 100% offline with zero LLM hallucinations.</div>'
-        "</div>",
+        """
+        <div style="background:radial-gradient(circle at 85% 20%,rgba(56,189,248,0.18),transparent 50%),linear-gradient(135deg,rgba(15,23,42,0.96),rgba(30,41,59,0.88));border:1px solid rgba(56,189,248,0.34);border-radius:20px;padding:22px 24px;margin-bottom:16px;box-shadow:0 18px 40px -14px rgba(2,6,23,0.85)">
+          <div style="display:grid;grid-template-columns:1.35fr 1fr;gap:20px;align-items:center">
+            <div>
+              <span style="display:inline-block;padding:4px 12px;border-radius:999px;font-size:0.74rem;font-weight:700;background:rgba(16,185,129,0.18);border:1px solid rgba(52,211,153,0.45);color:#6ee7b7;margin-bottom:10px">YOUR SMART ALGEBRA COACH • GRADES 6–8</span>
+              <div style="font-size:1.55rem;font-weight:800;color:#f8fafc;line-height:1.25;margin-bottom:8px">Don't just see "Wrong Answer."<br><span style="color:#38bdf8">See the exact step that slipped—and master it!</span></div>
+              <div style="font-size:0.92rem;color:#cbd5e1;line-height:1.55;margin-bottom:14px">Every math mistake has a reason. BugLens looks at your working step-by-step, shows you a friendly visual example of what happened, and gives you bite-sized practice until it clicks.</div>
+              <div style="display:flex;flex-wrap:wrap;gap:7px">
+                <span style="padding:4px 10px;border-radius:8px;font-size:0.76rem;font-weight:600;background:rgba(56,189,248,0.14);border:1px solid rgba(56,189,248,0.3);color:#bae6fd">Fractions</span>
+                <span style="padding:4px 10px;border-radius:8px;font-size:0.76rem;font-weight:600;background:rgba(129,140,248,0.14);border:1px solid rgba(129,140,248,0.3);color:#c7d2fe">Brackets &amp; Minus Signs</span>
+                <span style="padding:4px 10px;border-radius:8px;font-size:0.76rem;font-weight:600;background:rgba(52,211,153,0.14);border:1px solid rgba(52,211,153,0.3);color:#a7f3d0">Order of Operations</span>
+                <span style="padding:4px 10px;border-radius:8px;font-size:0.76rem;font-weight:600;background:rgba(251,191,36,0.14);border:1px solid rgba(251,191,36,0.3);color:#fde68a">Powers &amp; Squares</span>
+                <span style="padding:4px 10px;border-radius:8px;font-size:0.76rem;font-weight:600;background:rgba(244,114,182,0.14);border:1px solid rgba(244,114,182,0.3);color:#fbcfe8">Solving Equations</span>
+              </div>
+            </div>
+            <div style="background:rgba(9,14,28,0.85);border:1px solid rgba(148,163,184,0.22);border-radius:16px;padding:14px">
+              <svg viewBox="0 0 320 185" width="100%" style="display:block">
+                <rect x="8" y="8" width="304" height="44" rx="10" fill="#1e293b" stroke="#38bdf8" stroke-opacity="0.4"/>
+                <text x="20" y="26" fill="#94a3b8" font-size="10" font-weight="700">QUESTION</text>
+                <text x="20" y="43" fill="#f8fafc" font-size="14" font-weight="800" font-family="monospace">Solve:  2/3  +  1/4</text>
+                <rect x="8" y="62" width="146" height="58" rx="10" fill="#450a0a" stroke="#f43f5e" stroke-opacity="0.7"/>
+                <text x="18" y="80" fill="#fda4af" font-size="9.5" font-weight="700">YOUR STEP</text>
+                <text x="18" y="98" fill="#fecdd3" font-size="13" font-weight="800" font-family="monospace">(2+1)/(3+4) = 3/7</text>
+                <text x="18" y="112" fill="#fda4af" font-size="9">Added tops &amp; bottoms!</text>
+                <rect x="166" y="62" width="146" height="58" rx="10" fill="#064e3b" stroke="#10b981" stroke-opacity="0.7"/>
+                <text x="176" y="80" fill="#6ee7b7" font-size="9.5" font-weight="700">SMART HINT</text>
+                <text x="176" y="98" fill="#d1fae5" font-size="13" font-weight="800" font-family="monospace">8/12 + 3/12 = 11/12</text>
+                <text x="176" y="112" fill="#6ee7b7" font-size="9">Match bottoms first!</text>
+                <rect x="8" y="130" width="304" height="46" rx="10" fill="#0f172a" stroke="#34d399" stroke-opacity="0.45"/>
+                <circle cx="28" cy="153" r="10" fill="#10b981"/>
+                <text x="28" y="157" text-anchor="middle" fill="#052e16" font-size="12" font-weight="900">✓</text>
+                <text x="48" y="149" fill="#f8fafc" font-size="11" font-weight="700">Rule Unlocked &amp; Mastery Level Up!</text>
+                <text x="48" y="164" fill="#94a3b8" font-size="9.5">2 quick practice questions ready to lock in your skill</text>
+              </svg>
+            </div>
+          </div>
+        </div>
+        <div class="hub-grid">
+          <div class="hub-card" style="border-top:3px solid #10b981">
+            <div style="font-size:1.25rem;margin-bottom:4px">🎓 <b style="color:#34d399;font-size:0.95rem">For Students (Grades 6–8)</b></div>
+            <div style="font-size:0.84rem;color:#cbd5e1;line-height:1.45">Solve fun algebra problems, get clear visual hints when a step goes wrong, and earn mastery streaks at your own pace.</div>
+          </div>
+          <div class="hub-card" style="border-top:3px solid #38bdf8">
+            <div style="font-size:1.25rem;margin-bottom:4px">👩‍🏫 <b style="color:#38bdf8;font-size:0.95rem">For Mentors &amp; Teachers</b></div>
+            <div style="font-size:0.84rem;color:#cbd5e1;line-height:1.45">Add new practice questions for your class, post live announcements, and see which math rules students find tricky.</div>
+          </div>
+          <div class="hub-card" style="border-top:3px solid #a5b4fc">
+            <div style="font-size:1.25rem;margin-bottom:4px">🛡️ <b style="color:#a5b4fc;font-size:0.95rem">For School Admins &amp; Judges</b></div>
+            <div style="font-size:0.84rem;color:#cbd5e1;line-height:1.45">View all student and mentor workspaces, inspect the live AI confidence engine, and download clean progress reports.</div>
+          </div>
+        </div>
+        <div style="background:rgba(15,23,42,0.84);border:1px solid rgba(56,189,248,0.22);border-radius:16px;padding:14px 18px;margin-bottom:14px">
+          <div style="font-size:0.75rem;font-weight:700;letter-spacing:0.06em;color:#38bdf8;text-transform:uppercase;margin-bottom:10px">How Learning Works in 3 Simple Steps</div>
+          <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:14px">
+            <div style="display:flex;gap:10px;align-items:flex-start"><span style="min-width:26px;height:26px;border-radius:50%;background:#2563eb;color:#fff;font-weight:800;font-size:0.82rem;display:flex;align-items:center;justify-content:center">1</span><div><b style="color:#f8fafc;font-size:0.86rem">Try a Math Question</b><div style="color:#94a3b8;font-size:0.8rem">Pick a topic or type your own step using the math keypad.</div></div></div>
+            <div style="display:flex;gap:10px;align-items:flex-start"><span style="min-width:26px;height:26px;border-radius:50%;background:#0284c7;color:#fff;font-weight:800;font-size:0.82rem;display:flex;align-items:center;justify-content:center">2</span><div><b style="color:#f8fafc;font-size:0.86rem">See What Happened</b><div style="color:#94a3b8;font-size:0.8rem">Compare your step side-by-side with a simple number example.</div></div></div>
+            <div style="display:flex;gap:10px;align-items:flex-start"><span style="min-width:26px;height:26px;border-radius:50%;background:#10b981;color:#052e16;font-weight:800;font-size:0.82rem;display:flex;align-items:center;justify-content:center">3</span><div><b style="color:#f8fafc;font-size:0.86rem">Build Your Streak</b><div style="color:#94a3b8;font-size:0.8rem">Practice similar problems and review them later so you never forget.</div></div></div>
+          </div>
+        </div>
+        """,
         unsafe_allow_html=True,
     )
-    st.markdown(
-        '<div class="hub-grid">'
-        '<div class="hub-card"><div style="font-size:0.72rem;font-weight:700;color:#34d399;text-transform:uppercase">1. Student Workspace</div><div style="font-size:0.84rem;color:#cbd5e1;margin-top:4px">Solve curated or mentor-assigned algebra steps, inspect causal AST counterexamples, and track BKT mastery.</div></div>'
-        '<div class="hub-card"><div style="font-size:0.72rem;font-weight:700;color:#38bdf8;text-transform:uppercase">2. Mentor / Teacher Hub</div><div style="font-size:0.84rem;color:#cbd5e1;margin-top:4px">Publish new practice problems, post live classroom announcements, and review cohort misconception trends.</div></div>'
-        '<div class="hub-card"><div style="font-size:0.72rem;font-weight:700;color:#a5b4fc;text-transform:uppercase">3. Admin Control Console</div><div style="font-size:0.84rem;color:#cbd5e1;margin-top:4px">Full visibility across user roles, symbolic AST rule registry, posterior calibration audit, and CSV exports.</div></div>'
-        "</div>",
-        unsafe_allow_html=True,
-    )
-    v_col, u_col = st.columns([1.25, 1])
-    with v_col:
-        st.markdown("**Prototype Live Walkthrough**")
-        _vid_path = Path("assets/demo_walkthrough.mp4")
-        if _vid_path.is_file():
-            st.video(str(_vid_path))
-        else:
-            st.markdown(
-                '<div class="hub-card" style="min-height:155px;display:flex;flex-direction:column;justify-content:center">'
-                '<div style="font-size:0.8rem;font-weight:700;color:#38bdf8;margin-bottom:6px">90-Second Offline Walkthrough Flow</div>'
-                '<div style="font-size:0.82rem;color:#cbd5e1;line-height:1.45">1. Enter <code>2/3 + 1/4 = 3/7</code> in <b>AI Tutor</b><br>2. Inspect AST &amp; SymPy trace in <b>Reasoning Review</b><br>3. Audit <code>0.920</code> posterior in <b>Judge Console</b><br>4. Track BKT streak in <b>My Progress</b></div>'
-                "</div>",
-                unsafe_allow_html=True,
-            )
-    with u_col:
-        st.markdown("**Latest Platform Updates**")
-        st.markdown(
-            '<div class="hub-card" style="font-size:0.8rem;color:#cbd5e1;line-height:1.55">'
-            '<div><b style="color:#34d399">v2.1</b> — Multi-role login (Student / Mentor / Admin) &amp; responsive desktop/mobile ribbon</div>'
-            '<div><b style="color:#38bdf8">v2.0</b> — Cognitive IDE shell, Symbolab keypad &amp; MATHia posterior bars</div>'
-            '<div><b style="color:#a5b4fc">v1.8</b> — SQLite longitudinal BKT persistence &amp; pilot CSV export</div>'
-            '<div><b style="color:#fbbf24">v1.5</b> — Calibrated CPU neural prior (<code>ECE = 0.0436</code>, <code>&lt;1 ms</code>)</div>'
-            "</div>",
-            unsafe_allow_html=True,
-        )
     db = store()
     if "learner" not in s:
         st.info(
