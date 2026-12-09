@@ -804,6 +804,89 @@ def review_items(db, learner, session, prefix):
 
 def overview():
     st.title(OVERVIEW)
+    st.markdown(
+        '<div class="hub-card" style="margin-bottom:14px">'
+        '<div style="font-size:0.75rem;font-weight:700;letter-spacing:0.06em;color:#38bdf8;text-transform:uppercase;margin-bottom:4px">About BugLens • Neuro-Symbolic Adaptive Tutoring Platform</div>'
+        '<div style="font-size:0.95rem;color:#e2e8f0;line-height:1.5">BugLens diagnoses <b>why</b> algebra mistakes happen by combining zero-<code>eval</code> AST perturbation replay, SymPy counterexample verification, and a calibrated <code>&lt;1 ms</code> CPU neural prior (<code>ECE = 0.0436</code>)—running 100% offline with zero LLM hallucinations.</div>'
+        "</div>",
+        unsafe_allow_html=True,
+    )
+    with st.expander(
+        "Role-Based Sign-In Portal (Student • Mentor / Teacher • Admin)", expanded=True
+    ):
+        r_col1, r_col2, r_col3 = st.columns([1.2, 1.4, 1])
+        _sel_role = r_col1.selectbox(
+            "Select Portal Role",
+            ["Student", "Mentor / Teacher", "Admin"],
+            index=["Student", "Mentor / Teacher", "Admin"].index(s.get("portal_role", "Student")),
+            key="portal_role_sel",
+        )
+        _sel_user = r_col2.text_input(
+            "Name / ID",
+            value=s.get("portal_user", ""),
+            placeholder="e.g., Vansh, Prof. Sharma, Admin",
+            key="portal_user_in",
+        )
+        _sel_pass = r_col3.text_input(
+            "Access Code (Mentor/Admin)",
+            type="password",
+            placeholder="Optional for Student",
+            key="portal_pass_in",
+        )
+        if st.button("Sign In to Role Workspace", type="primary", key="portal_login_btn"):
+            _clean_u = (_sel_user or "").strip() or _sel_role
+            if _sel_role == "Mentor / Teacher" and _sel_pass not in (
+                "",
+                "buglens-mentor",
+                "mentor123",
+            ):
+                st.warning("Invalid Mentor passcode (demo code: buglens-mentor).")
+            elif _sel_role == "Admin" and _sel_pass not in ("", "buglens-admin", "admin123"):
+                st.warning("Invalid Admin passcode (demo code: buglens-admin).")
+            else:
+                s["portal_role"] = _sel_role
+                s["portal_user"] = _clean_u
+                s["active_profile"] = f"{_clean_u} ({_sel_role})"
+                _dest = (
+                    JUDGE
+                    if _sel_role == "Admin"
+                    else (RESEARCH if _sel_role == "Mentor / Teacher" else TUTOR)
+                )
+                navigate(_dest)
+                st.rerun()
+    st.markdown(
+        '<div class="hub-grid">'
+        '<div class="hub-card"><div style="font-size:0.72rem;font-weight:700;color:#34d399;text-transform:uppercase">1. Student Workspace</div><div style="font-size:0.84rem;color:#cbd5e1;margin-top:4px">Solve curated or mentor-assigned algebra steps, inspect causal AST counterexamples, and track BKT mastery.</div></div>'
+        '<div class="hub-card"><div style="font-size:0.72rem;font-weight:700;color:#38bdf8;text-transform:uppercase">2. Mentor / Teacher Hub</div><div style="font-size:0.84rem;color:#cbd5e1;margin-top:4px">Publish new practice problems, post live classroom announcements, and review cohort misconception trends.</div></div>'
+        '<div class="hub-card"><div style="font-size:0.72rem;font-weight:700;color:#a5b4fc;text-transform:uppercase">3. Admin Control Console</div><div style="font-size:0.84rem;color:#cbd5e1;margin-top:4px">Full visibility across user roles, symbolic AST rule registry, posterior calibration audit, and CSV exports.</div></div>'
+        "</div>",
+        unsafe_allow_html=True,
+    )
+    v_col, u_col = st.columns([1.25, 1])
+    with v_col:
+        st.markdown("**Prototype Live Walkthrough**")
+        _vid_path = Path("assets/demo_walkthrough.mp4")
+        if _vid_path.is_file():
+            st.video(str(_vid_path))
+        else:
+            st.markdown(
+                '<div class="hub-card" style="min-height:155px;display:flex;flex-direction:column;justify-content:center">'
+                '<div style="font-size:0.8rem;font-weight:700;color:#38bdf8;margin-bottom:6px">90-Second Offline Walkthrough Flow</div>'
+                '<div style="font-size:0.82rem;color:#cbd5e1;line-height:1.45">1. Enter <code>2/3 + 1/4 = 3/7</code> in <b>AI Tutor</b><br>2. Inspect AST &amp; SymPy trace in <b>Reasoning Review</b><br>3. Audit <code>0.920</code> posterior in <b>Judge Console</b><br>4. Track BKT streak in <b>My Progress</b></div>'
+                "</div>",
+                unsafe_allow_html=True,
+            )
+    with u_col:
+        st.markdown("**Latest Platform Updates**")
+        st.markdown(
+            '<div class="hub-card" style="font-size:0.8rem;color:#cbd5e1;line-height:1.55">'
+            '<div><b style="color:#34d399">v2.1</b> — Multi-role login (Student / Mentor / Admin) &amp; responsive desktop/mobile ribbon</div>'
+            '<div><b style="color:#38bdf8">v2.0</b> — Cognitive IDE shell, Symbolab keypad &amp; MATHia posterior bars</div>'
+            '<div><b style="color:#a5b4fc">v1.8</b> — SQLite longitudinal BKT persistence &amp; pilot CSV export</div>'
+            '<div><b style="color:#fbbf24">v1.5</b> — Calibrated CPU neural prior (<code>ECE = 0.0436</code>, <code>&lt;1 ms</code>)</div>'
+            "</div>",
+            unsafe_allow_html=True,
+        )
     db = store()
     if "learner" not in s:
         st.info(
@@ -1236,7 +1319,7 @@ b_col.html(
     '<div class="ide-topbar"><span class="ide-logo">BugLens</span><span class="ide-pill"><span class="ide-dot"></span>NEURO-SYMBOLIC IDE • &lt;1 MS CPU • ECE 0.0436</span></div>'
 )
 st.markdown(
-    "<style>#MainMenu,header[data-testid=stHeader],[data-testid=stToolbar],[data-testid=stDecoration],footer{display:none!important}.block-container{padding-top:1.1rem!important;padding-bottom:2rem!important;max-width:1280px!important}.ide-topbar{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.ide-logo{font-size:1.35rem;font-weight:800;letter-spacing:-0.02em;background:linear-gradient(135deg,#38bdf8 0%,#818cf8 55%,#34d399 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent}.ide-pill{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:999px;font-size:0.72rem;font-weight:600;letter-spacing:0.03em;background:rgba(15,23,42,0.85);border:1px solid rgba(56,189,248,0.32);color:#bae6fd}.ide-dot{width:7px;height:7px;border-radius:50%;background:#10b981;box-shadow:0 0 8px #10b981}div[class*=st-key-math_canvas]{background:radial-gradient(circle at top right,rgba(56,189,248,0.12),transparent 55%),linear-gradient(180deg,rgba(15,23,42,0.94),rgba(9,14,28,0.98))!important;border:1px solid rgba(56,189,248,0.32)!important;border-radius:16px!important;padding:1.15rem 1.35rem!important;box-shadow:0 16px 36px -12px rgba(2,6,23,0.85)!important}div[class*=st-key-response_card],[data-testid=stVerticalBlockBorderWrapper]{background:rgba(15,23,42,0.72)!important;backdrop-filter:blur(12px)!important;border:1px solid rgba(148,163,184,0.22)!important;border-radius:16px!important;box-shadow:0 12px 30px -10px rgba(2,6,23,0.75)!important;transition:border-color 0.2s ease,transform 0.2s ease}div[class*=st-key-response_card]:hover{border-color:rgba(56,189,248,0.42)!important}[data-testid=stMetric]{background:linear-gradient(145deg,rgba(15,23,42,0.9),rgba(30,41,59,0.65))!important;border:1px solid rgba(56,189,248,0.24)!important;border-radius:14px!important;padding:14px 16px!important;box-shadow:0 8px 24px -8px rgba(2,6,23,0.7)!important}button[kind=primary],[data-testid=stBaseButton-primary]{background:linear-gradient(135deg,#2563eb 0%,#0284c7 100%)!important;border:1px solid rgba(125,211,252,0.45)!important;border-radius:10px!important;font-weight:600!important;box-shadow:0 6px 20px -4px rgba(37,99,235,0.55)!important;transition:all 0.18s ease!important}button[kind=primary]:hover,[data-testid=stBaseButton-primary]:hover{transform:translateY(-1px)!important;box-shadow:0 10px 26px -4px rgba(56,189,248,0.65)!important}</style>",
+    "<style>#MainMenu,header[data-testid=stHeader],[data-testid=stToolbar],[data-testid=stDecoration],footer{display:none!important}.block-container{padding-top:1.1rem!important;padding-bottom:2rem!important;max-width:1280px!important}.ide-topbar{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.ide-logo{font-size:1.35rem;font-weight:800;letter-spacing:-0.02em;background:linear-gradient(135deg,#38bdf8 0%,#818cf8 55%,#34d399 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent}.ide-pill{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:999px;font-size:0.72rem;font-weight:600;letter-spacing:0.03em;background:rgba(15,23,42,0.85);border:1px solid rgba(56,189,248,0.32);color:#bae6fd}.ide-dot{width:7px;height:7px;border-radius:50%;background:#10b981;box-shadow:0 0 8px #10b981}div[class*=st-key-math_canvas]{background:radial-gradient(circle at top right,rgba(56,189,248,0.12),transparent 55%),linear-gradient(180deg,rgba(15,23,42,0.94),rgba(9,14,28,0.98))!important;border:1px solid rgba(56,189,248,0.32)!important;border-radius:16px!important;padding:1.15rem 1.35rem!important;box-shadow:0 16px 36px -12px rgba(2,6,23,0.85)!important}div[class*=st-key-response_card],[data-testid=stVerticalBlockBorderWrapper]{background:rgba(15,23,42,0.72)!important;backdrop-filter:blur(12px)!important;border:1px solid rgba(148,163,184,0.22)!important;border-radius:16px!important;box-shadow:0 12px 30px -10px rgba(2,6,23,0.75)!important;transition:border-color 0.2s ease,transform 0.2s ease}div[class*=st-key-response_card]:hover{border-color:rgba(56,189,248,0.42)!important}[data-testid=stMetric]{background:linear-gradient(145deg,rgba(15,23,42,0.9),rgba(30,41,59,0.65))!important;border:1px solid rgba(56,189,248,0.24)!important;border-radius:14px!important;padding:14px 16px!important;box-shadow:0 8px 24px -8px rgba(2,6,23,0.7)!important}button[kind=primary],[data-testid=stBaseButton-primary]{background:linear-gradient(135deg,#2563eb 0%,#0284c7 100%)!important;border:1px solid rgba(125,211,252,0.45)!important;border-radius:10px!important;font-weight:600!important;box-shadow:0 6px 20px -4px rgba(37,99,235,0.55)!important;transition:all 0.18s ease!important}button[kind=primary]:hover,[data-testid=stBaseButton-primary]:hover{transform:translateY(-1px)!important;box-shadow:0 10px 26px -4px rgba(56,189,248,0.65)!important}@media (max-width: 768px){.block-container{padding-left:0.65rem!important;padding-right:0.65rem!important;padding-top:0.65rem!important}[data-testid=stHorizontalBlock]{flex-direction:column!important;gap:0.55rem!important}[data-testid=stColumn]{width:100%!important;flex:1 1 100%!important;min-width:100%!important}button,[data-baseweb=select] > div,input,textarea{min-height:44px!important;font-size:15px!important}.ide-topbar{justify-content:space-between!important}.ide-pill{font-size:0.64rem!important;padding:2px 8px!important}[data-testid=stSegmentedControl],[data-baseweb=button-group]{overflow-x:auto!important;flex-wrap:nowrap!important;-webkit-overflow-scrolling:touch!important}}.desktop-ribbon{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;background:rgba(15,23,42,0.88);border:1px solid rgba(56,189,248,0.28);border-radius:14px;padding:8px 14px;margin:6px 0 12px 0;backdrop-filter:blur(12px)}.role-badge{display:inline-flex;align-items:center;gap:6px;padding:4px 11px;border-radius:999px;font-size:0.75rem;font-weight:700;background:rgba(37,99,235,0.22);border:1px solid rgba(96,165,250,0.45);color:#93c5fd}.hub-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:10px 0 16px 0}@media (max-width: 768px){.hub-grid{grid-template-columns:1fr!important}}.hub-card{background:rgba(15,23,42,0.86);border:1px solid rgba(56,189,248,0.24);border-radius:14px;padding:14px 16px}</style>",
     unsafe_allow_html=True,
 )
 q_col.segmented_control(
@@ -1261,6 +1344,26 @@ if (
 st.markdown(
     '<div id="buglens-nav"></div><style>div:has(#buglens-nav) + div, .stElementContainer:has(#buglens-nav) + .stElementContainer{display:none!important}</style>',
     unsafe_allow_html=True,
+)
+_role_now = s.get("portal_role", "Student")
+_user_now = s.get("active_profile", "Guest Session")
+st.markdown(
+    f'<div class="desktop-ribbon">'
+    f'<span class="role-badge">Active Role: {_role_now} • {_user_now}</span>'
+    '<span style="font-size:0.76rem;color:#94a3b8">Adaptive Desktop &amp; Mobile Workspace • Offline Ready</span>'
+    "</div>",
+    unsafe_allow_html=True,
+)
+_ribbon_pages = [OVERVIEW, TUTOR, EVIDENCE, PRACTICE, PROGRESS, QUEUE, JUDGE, RESEARCH]
+_cur_pg = s.get("page") if s.get("page") in _ribbon_pages else TUTOR
+st.segmented_control(
+    "Desktop Navigation Ribbon",
+    _ribbon_pages,
+    default=_cur_pg,
+    format_func=DESTINATIONS.__getitem__,
+    label_visibility="collapsed",
+    key="desktop_ribbon_nav",
+    on_change=lambda: navigate(s["desktop_ribbon_nav"]) if s.get("desktop_ribbon_nav") else None,
 )
 page = st.radio(
     "Workspace navigation",
