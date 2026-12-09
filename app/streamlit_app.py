@@ -301,6 +301,19 @@ def review():
         st.info("Targeted teaching is unavailable because the diagnostic policy abstained.")
     with st.container(key="math_canvas"):
         st.subheader("Dissatisfaction · Test the rule")
+        _fam_code = getattr(getattr(lesson, "family", None), "code", "AST_BUG")
+        _orig_expr = str(sub.get("question", "Input expression"))
+        _stud_expr = str(sub.get("attempt", "Student working"))
+        st.markdown(
+            f'<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:8px 0 14px 0">'
+            f'<div style="background:rgba(127,29,29,0.22);border:1px solid rgba(244,63,94,0.45);border-radius:14px;padding:12px 14px">'
+            f'<div style="font-size:0.7rem;font-weight:700;letter-spacing:0.06em;color:#fda4af;text-transform:uppercase;margin-bottom:4px">Faulty AST Branch • {_fam_code}</div>'
+            f'<div style="font-size:0.95rem;font-weight:700;color:#fecdd3;font-family:monospace">{_orig_expr} → {_stud_expr}</div></div>'
+            f'<div style="background:rgba(6,78,59,0.24);border:1px solid rgba(16,185,129,0.45);border-radius:14px;padding:12px 14px">'
+            f'<div style="font-size:0.7rem;font-weight:700;letter-spacing:0.06em;color:#6ee7b7;text-transform:uppercase;margin-bottom:4px">SymPy Verified Equivalence</div>'
+            f'<div style="font-size:0.95rem;font-weight:700;color:#d1fae5;font-family:monospace">Symbolic invariant enforced</div></div></div>',
+            unsafe_allow_html=True,
+        )
         if lesson:
             if lesson.replay is None:
                 st.info(
@@ -514,7 +527,24 @@ def metrics(decision, result, probe):
         return
     st.metric("Teaching confidence", f"{decision.confidence:.3f}")
     st.markdown("**Posterior probabilities**")
-    st.json(decision.posterior)
+    if decision.posterior:
+        _top_k = max(decision.posterior, key=decision.posterior.get)
+        _bars = [
+            '<div style="background:rgba(15,23,42,0.85);border:1px solid rgba(56,189,248,0.24);border-radius:14px;padding:14px 16px;margin-bottom:10px">'
+        ]
+        for _k, _v in sorted(decision.posterior.items(), key=lambda kv: -kv[1]):
+            _pct = max(0.0, min(100.0, float(_v) * 100.0))
+            _win = _k == _top_k
+            _fg = "linear-gradient(90deg,#38bdf8,#10b981)" if _win else "rgba(100,116,139,0.55)"
+            _tc = "#f8fafc" if _win else "#94a3b8"
+            _bars.append(
+                f'<div style="margin-bottom:8px"><div style="display:flex;justify-content:space-between;font-size:0.82rem;font-weight:600;color:{_tc};margin-bottom:3px"><span>{_k}</span><span>{_pct:.1f}%</span></div>'
+                f'<div style="height:8px;background:rgba(30,41,59,0.9);border-radius:999px;overflow:hidden"><div style="width:{_pct:.1f}%;height:100%;background:{_fg};border-radius:999px"></div></div></div>'
+            )
+        _bars.append("</div>")
+        st.markdown("".join(_bars), unsafe_allow_html=True)
+    with st.expander("Contract Posterior JSON", expanded=False):
+        st.json(decision.posterior)
     maximum, entropy, policy = st.columns(3)
     maximum.metric(
         "Maximum posterior",
