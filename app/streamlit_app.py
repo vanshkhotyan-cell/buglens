@@ -496,9 +496,16 @@ def practice():
             st.caption("Expected format: simplified fraction (e.g., `7/8`) or integer.")
         with vc.container(border=True):
             st.markdown("**Visual Concept Model**")
-            _m = __import__("re").findall(r"(\d+)\s*/\s*(\d+)", str(example.question))
-            if len(_m) >= 2 and _m[0][1] == _m[1][1] and int(_m[0][1]) <= 16:
-                _a, _d, _b = int(_m[0][0]), int(_m[0][1]), int(_m[1][0])
+            _m = __import__("re").findall(
+                r"(?:\\frac\{(\d+)\}\{(\d+)\}|(\d+)\s*/\s*(\d+))", str(example.question)
+            )
+            if (
+                len(_m) >= 2
+                and (_m[0][1] or _m[0][3]) == (_m[1][1] or _m[1][3])
+                and int(_m[0][1] or _m[0][3]) <= 16
+            ):
+                _p = [(x[0] or x[2], x[1] or x[3]) for x in _m]
+                _a, _d, _b = int(_p[0][0]), int(_p[0][1]), int(_p[1][0])
                 _bar = "".join(
                     "🟦" if k < _a else ("🟧" if k < _a + _b else "⬜") for k in range(_d)
                 )
