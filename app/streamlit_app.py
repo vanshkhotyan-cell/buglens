@@ -1601,7 +1601,16 @@ if s.get("custom_view") == _ADMIN_KEY:
     with a3:
         _rp = Path("data/student_profiles.json")
         _reg = _json.loads(_rp.read_text(encoding="utf-8")) if _rp.is_file() else {}
-        st.json(_reg if _reg else {"status": "No named student profiles registered yet"})
+        _adb, _, _ = active_memory()
+        _arows = [
+            {"Student Name": k, "Learner ID": v, "Logged Events": len(_adb.history(v))}
+            for k, v in (
+                _reg if _reg else {"status": "No named student profiles registered yet"}
+            ).items()
+        ]
+        st.dataframe(_arows, use_container_width=True, hide_index=True) if _arows else st.info(
+            "No registered student profiles yet."
+        )
     st.stop()
     if _pick in (_MENTOR_KEY, _ADMIN_KEY):
         s["custom_view"] = _pick
