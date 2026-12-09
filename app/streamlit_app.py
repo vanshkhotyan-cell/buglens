@@ -1704,7 +1704,7 @@ st.markdown(
 page = st.radio(
     "Workspace navigation",
     list(DESTINATIONS),
-    index=1,
+    index=0,
     format_func=DESTINATIONS.__getitem__,
     key="page",
     horizontal=True,
