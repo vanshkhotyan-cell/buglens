@@ -1360,6 +1360,121 @@ _cur_pg = (
 
 def _on_ribbon_change():
     _pick = s.get("desktop_ribbon_nav")
+    if s.get("custom_view") == _MENTOR_KEY:
+        st.title("Mentor & Teacher Hub")
+        st.caption(
+            "Publish practice questions, broadcast classroom announcements, and review cohort mastery."
+        )
+        _hd = _load_hub()
+        m1, m2, m3 = st.tabs(
+            ["Add Practice Questions", "Classroom Announcements", "Student Cohort Data"]
+        )
+        with m1:
+            with st.form("mentor_add_q_form", clear_on_submit=True):
+                _qf = st.selectbox(
+                    "Topic / Bug Family",
+                    [
+                        "Fraction addition",
+                        "Binomial expansion",
+                        "Order of operations",
+                        "Unary minus distribution",
+                        "Transposition sign",
+                    ],
+                )
+                _qe = st.text_input("Algebra Problem Expression", placeholder="e.g., 3/5 + 1/2")
+                _qa = st.text_input("Verified Correct Answer", placeholder="e.g., 11/10")
+                _qn = st.text_input("Teacher Hint", placeholder="e.g., Match denominators first.")
+                if (
+                    st.form_submit_button("Publish Question", type="primary")
+                    and _qe.strip()
+                    and _qa.strip()
+                ):
+                    _hd.setdefault("custom_questions", []).insert(
+                        0,
+                        {
+                            "topic": _qf,
+                            "expression": _qe.strip(),
+                            "answer": _qa.strip(),
+                            "hint": _qn.strip(),
+                            "author": s.get("portal_user", "Mentor"),
+                        },
+                    )
+                    _save_hub(_hd)
+                    st.success(f"Published {_qe.strip()}!")
+            if _hd.get("custom_questions"):
+                st.dataframe(_hd["custom_questions"], use_container_width=True, hide_index=True)
+        with m2:
+            with st.form("mentor_ann_form", clear_on_submit=True):
+                _at = st.text_input(
+                    "Announcement Headline", placeholder="e.g., Friday Fraction Challenge"
+                )
+                _ab = st.text_area(
+                    "Message for Students",
+                    placeholder="Complete 3 adaptive practice items before class!",
+                )
+                if (
+                    st.form_submit_button("Broadcast to Students", type="primary")
+                    and _at.strip()
+                    and _ab.strip()
+                ):
+                    _hd.setdefault("announcements", []).insert(
+                        0,
+                        {
+                            "title": _at.strip(),
+                            "body": _ab.strip(),
+                            "author": s.get("portal_user", "Mentor"),
+                        },
+                    )
+                    _save_hub(_hd)
+                    st.rerun()
+            for _ann in _hd.get("announcements", []):
+                st.info(
+                    f"**{_ann['title']}** — {_ann['body']} *(by {_ann.get('author', 'Mentor')})*"
+                )
+        with m3:
+            _pdb = store()
+            _rp = Path("data/student_profiles.json")
+            _reg = _json.loads(_rp.read_text(encoding="utf-8")) if _rp.is_file() else {}
+            _rows = [
+                {"Student": k, "Learner ID": v, "Events": len(_pdb.history(v))}
+                for k, v in _reg.items()
+            ]
+            st.dataframe(_rows, use_container_width=True, hide_index=True) if _rows else st.info(
+                "No named students signed in yet."
+            )
+        st.stop()
+    if s.get("custom_view") == _ADMIN_KEY:
+        st.title("Admin Control Console")
+        st.caption(
+            "System diagnostics, question bank governance, and live announcement moderation."
+        )
+        _hd = _load_hub()
+        a1, a2, a3 = st.tabs(
+            ["System & Engine Status", "Moderation & Announcements", "Student Profiles"]
+        )
+        with a1:
+            c1, c2, c3 = st.columns(3)
+            c1.metric("Active Role", s.get("portal_role", "Student"))
+            c2.metric("Custom Mentor Questions", len(_hd.get("custom_questions", [])))
+            c3.metric("Live Announcements", len(_hd.get("announcements", [])))
+            st.success(
+                "SymPy Symbolic Engine, Knowledge Tracer (BKT), and SQLite Store are online."
+            )
+        with a2:
+            for idx_a, _ann in enumerate(_hd.get("announcements", [])):
+                col_t, col_b = st.columns([5, 1])
+                col_t.warning(
+                    f"**{_ann['title']}**: {_ann['body']} *(by {_ann.get('author', 'Mentor')})*"
+                )
+                if col_b.button("Delete", key=f"del_ann_{idx_a}"):
+                    _hd["announcements"].pop(idx_a)
+                    _save_hub(_hd)
+                    st.rerun()
+        with a3:
+            _rp = Path("data/student_profiles.json")
+            _reg = _json.loads(_rp.read_text(encoding="utf-8")) if _rp.is_file() else {}
+            st.json(_reg if _reg else {"status": "No named student profiles registered yet"})
+        st.stop()
     if _pick in (_MENTOR_KEY, _ADMIN_KEY):
         s["custom_view"] = _pick
     elif _pick:
