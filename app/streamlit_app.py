@@ -38,7 +38,7 @@ st.set_page_config(page_title="BugLens · InferenceX", page_icon="🔍", layout=
 BANK = {
     "Fraction addition": (
         "Add the fractions.",
-        "2/3 + 1/4",
+        "1/2 + 4/3",
         r"\frac{2}{3}+\frac{1}{4}",
         r"\frac{1}{2}+\frac{2}{5}",
     ),
@@ -827,7 +827,7 @@ def overview():
                 <text x="20" y="43" fill="#f8fafc" font-size="14" font-weight="800" font-family="monospace">Solve:  2/3  +  1/4</text>
                 <rect x="8" y="62" width="146" height="58" rx="10" fill="#450a0a" stroke="#f43f5e" stroke-opacity="0.7"/>
                 <text x="18" y="80" fill="#fda4af" font-size="9.5" font-weight="700">YOUR STEP</text>
-                <text x="18" y="98" fill="#fecdd3" font-size="13" font-weight="800" font-family="monospace">(1+4)/(2+3) = 5/5 = 1</text>
+                <text x="18" y="98" fill="#fecdd3" font-size="13" font-weight="800" font-family="monospace"><span style="font-size:0.95rem">(1+4)/(2+3) = 5/5 = 1</span></text>
                 <text x="18" y="112" fill="#fda4af" font-size="9">Added tops &amp; bottoms!</text>
                 <rect x="166" y="62" width="146" height="58" rx="10" fill="#064e3b" stroke="#10b981" stroke-opacity="0.7"/>
                 <text x="176" y="80" fill="#6ee7b7" font-size="9.5" font-weight="700">SMART HINT</text>
@@ -1370,6 +1370,34 @@ def _load_hub() -> dict:
 def _save_hub(data: dict) -> None:
     _HUB_PATH.parent.mkdir(parents=True, exist_ok=True)
     _HUB_PATH.write_text(_json.dumps(data, indent=2), encoding="utf-8")
+
+
+st.markdown(
+    "<style>@keyframes blBarGrow{from{transform:scaleX(0)}to{transform:scaleX(1)}}@keyframes blRingDraw{from{stroke-dashoffset:220}}@keyframes blNodeStep{0%,100%{border-color:rgba(96,165,250,.35);transform:translateY(0)}50%{border-color:#38bdf8;transform:translateY(-2px)}}.bl-anim-card{transition:transform .22s ease,box-shadow .22s ease,border-color .22s ease}.bl-anim-card:hover{transform:translateY(-3px);box-shadow:0 12px 28px rgba(15,23,42,.38);border-color:rgba(96,165,250,.65)!important}.bl-bar-fill{transform-origin:left center;animation:blBarGrow .85s cubic-bezier(.22,1,.36,1) forwards}.bl-trace-node{animation:blNodeStep 2.6s ease-in-out infinite}.bl-ring-prog{animation:blRingDraw 1.1s ease-out forwards}</style>",
+    unsafe_allow_html=True,
+)
+
+
+def _render_mastery_rings(skills: list[tuple[str, int, str]]) -> None:
+    cards = []
+    for label, pct, color in skills:
+        off = round(220 * (1 - pct / 100.0), 1)
+        cards.append(
+            f'<div class="bl-anim-card" style="flex:1;min-width:135px;background:rgba(15,23,42,.58);border:1px solid rgba(148,163,184,.22);border-radius:14px;padding:12px 10px;text-align:center"><svg width="84" height="84" viewBox="0 0 84 84" style="display:block;margin:0 auto 6px auto"><circle cx="42" cy="42" r="35" fill="none" stroke="rgba(148,163,184,.18)" stroke-width="7"/><circle class="bl-ring-prog" cx="42" cy="42" r="35" fill="none" stroke="{color}" stroke-width="7" stroke-linecap="round" stroke-dasharray="220" stroke-dashoffset="{off}" transform="rotate(-90 42 42)"/><text x="42" y="47" text-anchor="middle" fill="#f8fafc" font-size="15" font-weight="700">{pct}%</text></svg><div style="font-size:.78rem;font-weight:600;color:#e2e8f0">{label}</div></div>'
+        )
+    st.markdown(
+        '<div style="display:flex;gap:12px;flex-wrap:wrap;margin:10px 0 16px 0">'
+        + "".join(cards)
+        + "</div>",
+        unsafe_allow_html=True,
+    )
+
+
+def _render_visual_fraction_lab() -> None:
+    st.markdown(
+        '<div class="bl-anim-card" style="background:linear-gradient(135deg,rgba(15,23,42,.82),rgba(30,41,59,.72));border:1px solid rgba(96,165,250,.35);border-radius:16px;padding:16px 18px;margin:10px 0 14px 0"><div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px"><span style="font-weight:700;font-size:.95rem;color:#f8fafc">Visual Step Comparator &bull; Live Neuro-Symbolic Trace</span><span style="font-size:.75rem;color:#7dd3fc;background:rgba(14,165,233,.16);padding:3px 10px;border-radius:999px">Animated Intuition Mode</span></div><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px;margin-bottom:12px"><div style="background:rgba(127,29,29,.26);border:1px solid rgba(248,113,113,.45);border-radius:12px;padding:10px 12px"><div style="font-size:.78rem;color:#fca5a5;font-weight:700;margin-bottom:6px">Faulty Step: (1+4)/(2+3) = 5/5 = 1</div><svg width="100%" height="26" viewBox="0 0 240 26"><rect x="0" y="3" width="240" height="20" rx="6" fill="rgba(248,113,113,.18)"/><rect class="bl-bar-fill" x="0" y="3" width="131" height="20" rx="6" fill="#ef4444"/><text x="120" y="17" text-anchor="middle" fill="#fff" font-size="11" font-weight="700">1.00 (Under-estimates 1.83)</text></svg></div><div style="background:rgba(6,78,59,.28);border:1px solid rgba(52,211,153,.45);border-radius:12px;padding:10px 12px"><div style="font-size:.78rem;color:#6ee7b7;font-weight:700;margin-bottom:6px">Common Sixths: 3/6 + 8/6 = 11/6 (1.83)</div><svg width="100%" height="26" viewBox="0 0 240 26"><rect x="0" y="3" width="240" height="20" rx="6" fill="rgba(52,211,153,.18)"/><rect class="bl-bar-fill" x="0" y="3" width="65" height="20" rx="6" fill="#10b981"/><rect class="bl-bar-fill" x="67" y="3" width="173" height="20" rx="6" fill="#34d399"/><text x="120" y="17" text-anchor="middle" fill="#022c22" font-size="11" font-weight="800">3/6 + 8/6 = 11/6</text></svg></div></div><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;text-align:center;font-size:.76rem"><div class="bl-trace-node" style="animation-delay:0s;background:rgba(30,41,59,.85);border:1px solid rgba(96,165,250,.4);border-radius:10px;padding:7px"><b style="color:#93c5fd">1. Student Step</b><br><span style="color:#cbd5e1">AST Parsed</span></div><div class="bl-trace-node" style="animation-delay:.4s;background:rgba(30,41,59,.85);border:1px solid rgba(96,165,250,.4);border-radius:10px;padding:7px"><b style="color:#93c5fd">2. SymPy Check</b><br><span style="color:#cbd5e1">1 != 11/6</span></div><div class="bl-trace-node" style="animation-delay:.8s;background:rgba(30,41,59,.85);border:1px solid rgba(96,165,250,.4);border-radius:10px;padding:7px"><b style="color:#fbbf24">3. Bug Rule</b><br><span style="color:#cbd5e1">Add-Num-Denom</span></div><div class="bl-trace-node" style="animation-delay:1.2s;background:rgba(30,41,59,.85);border:1px solid rgba(96,165,250,.4);border-radius:10px;padding:7px"><b style="color:#34d399">4. BKT Update</b><br><span style="color:#cbd5e1">Practice Queued</span></div></div></div>',
+        unsafe_allow_html=True,
+    )
 
 
 _hub_state = _load_hub()
