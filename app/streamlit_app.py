@@ -806,66 +806,34 @@ def overview():
     st.title(OVERVIEW)
     st.markdown(
         """
-        <div style="background:radial-gradient(circle at 85% 20%,rgba(56,189,248,0.18),transparent 50%),linear-gradient(135deg,rgba(15,23,42,0.96),rgba(30,41,59,0.88));border:1px solid rgba(56,189,248,0.34);border-radius:20px;padding:22px 24px;margin-bottom:16px;box-shadow:0 18px 40px -14px rgba(2,6,23,0.85)">
-          <div style="display:grid;grid-template-columns:1.35fr 1fr;gap:20px;align-items:center">
-            <div>
-              <span style="display:inline-block;padding:4px 12px;border-radius:999px;font-size:0.74rem;font-weight:700;background:rgba(16,185,129,0.18);border:1px solid rgba(52,211,153,0.45);color:#6ee7b7;margin-bottom:10px">YOUR SMART ALGEBRA COACH • GRADES 6–8</span>
-              <div style="font-size:1.55rem;font-weight:800;color:#f8fafc;line-height:1.25;margin-bottom:8px">Don't just see "Wrong Answer."<br><span style="color:#38bdf8">See the exact step that slipped—and master it!</span></div>
-              <div style="font-size:0.92rem;color:#cbd5e1;line-height:1.55;margin-bottom:14px">Every math mistake has a reason. BugLens looks at your working step-by-step, shows you a friendly visual example of what happened, and gives you bite-sized practice until it clicks.</div>
-              <div style="display:flex;flex-wrap:wrap;gap:7px">
-                <span style="padding:4px 10px;border-radius:8px;font-size:0.76rem;font-weight:600;background:rgba(56,189,248,0.14);border:1px solid rgba(56,189,248,0.3);color:#bae6fd">Fractions</span>
-                <span style="padding:4px 10px;border-radius:8px;font-size:0.76rem;font-weight:600;background:rgba(129,140,248,0.14);border:1px solid rgba(129,140,248,0.3);color:#c7d2fe">Brackets &amp; Minus Signs</span>
-                <span style="padding:4px 10px;border-radius:8px;font-size:0.76rem;font-weight:600;background:rgba(52,211,153,0.14);border:1px solid rgba(52,211,153,0.3);color:#a7f3d0">Order of Operations</span>
-                <span style="padding:4px 10px;border-radius:8px;font-size:0.76rem;font-weight:600;background:rgba(251,191,36,0.14);border:1px solid rgba(251,191,36,0.3);color:#fde68a">Powers &amp; Squares</span>
-                <span style="padding:4px 10px;border-radius:8px;font-size:0.76rem;font-weight:600;background:rgba(244,114,182,0.14);border:1px solid rgba(244,114,182,0.3);color:#fbcfe8">Solving Equations</span>
-              </div>
-            </div>
-            <div style="background:rgba(9,14,28,0.85);border:1px solid rgba(148,163,184,0.22);border-radius:16px;padding:14px">
-              <svg viewBox="0 0 320 185" width="100%" style="display:block">
-                <rect x="8" y="8" width="304" height="44" rx="10" fill="#1e293b" stroke="#38bdf8" stroke-opacity="0.4"/>
-                <text x="20" y="26" fill="#94a3b8" font-size="10" font-weight="700">QUESTION</text>
-                <text x="20" y="43" fill="#f8fafc" font-size="14" font-weight="800" font-family="monospace">Solve:  2/3  +  1/4</text>
-                <rect x="8" y="62" width="146" height="58" rx="10" fill="#450a0a" stroke="#f43f5e" stroke-opacity="0.7"/>
-                <text x="18" y="80" fill="#fda4af" font-size="9.5" font-weight="700">YOUR STEP</text>
-                <text x="18" y="98" fill="#fecdd3" font-size="13" font-weight="800" font-family="monospace"><span style="font-size:0.95rem">(1+4)/(2+3) = 5/5 = 1</span></text>
-                <text x="18" y="112" fill="#fda4af" font-size="9">Added tops &amp; bottoms!</text>
-                <rect x="166" y="62" width="146" height="58" rx="10" fill="#064e3b" stroke="#10b981" stroke-opacity="0.7"/>
-                <text x="176" y="80" fill="#6ee7b7" font-size="9.5" font-weight="700">SMART HINT</text>
-                <text x="176" y="98" fill="#d1fae5" font-size="13" font-weight="800" font-family="monospace">3/6 + 8/6 = 11/6</text>
-                <text x="176" y="112" fill="#6ee7b7" font-size="9">Match bottoms first!</text>
-                <rect x="8" y="130" width="304" height="46" rx="10" fill="#0f172a" stroke="#34d399" stroke-opacity="0.45"/>
-                <circle cx="28" cy="153" r="10" fill="#10b981"/>
-                <text x="28" y="157" text-anchor="middle" fill="#052e16" font-size="12" font-weight="900">✓</text>
-                <text x="48" y="149" fill="#f8fafc" font-size="11" font-weight="700">Rule Unlocked &amp; Mastery Level Up!</text>
-                <text x="48" y="164" fill="#94a3b8" font-size="9.5">2 quick practice questions ready to lock in your skill</text>
-              </svg>
-            </div>
-          </div>
+    <div class="bl-anim-card" style="background:linear-gradient(135deg,#0f172a 0%,#1e293b 55%,#172554 100%);border:1px solid rgba(96,165,250,0.35);border-radius:20px;padding:22px 24px;margin-bottom:16px;display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:20px;align-items:center">
+      <div>
+        <span style="display:inline-block;background:rgba(16,185,129,0.16);color:#6ee7b7;border:1px solid rgba(52,211,153,0.4);border-radius:999px;padding:3px 12px;font-size:0.72rem;font-weight:700;letter-spacing:0.05em;margin-bottom:10px">YOUR SMART ALGEBRA COACH &bull; GRADES 6&ndash;8</span>
+        <div style="font-size:1.65rem;font-weight:800;line-height:1.2;color:#f8fafc;margin-bottom:10px">Don&apos;t just see &ldquo;Wrong Answer.&rdquo;<br><span style="color:#38bdf8">See the exact step that slipped&mdash;and master it!</span></div>
+        <div style="font-size:0.9rem;color:#cbd5e1;line-height:1.5;margin-bottom:14px">Every math mistake has a reason. BugLens looks at your working step-by-step, shows you a friendly visual example of what happened, and gives you bite-sized practice until it clicks.</div>
+        <div style="display:flex;flex-wrap:wrap;gap:8px"><span style="background:rgba(30,58,138,0.55);border:1px solid rgba(96,165,250,0.35);color:#dbeafe;padding:4px 12px;border-radius:999px;font-size:0.76rem;font-weight:600">Fractions</span><span style="background:rgba(30,58,138,0.55);border:1px solid rgba(96,165,250,0.35);color:#dbeafe;padding:4px 12px;border-radius:999px;font-size:0.76rem;font-weight:600">Brackets &amp; Minus Signs</span><span style="background:rgba(30,58,138,0.55);border:1px solid rgba(96,165,250,0.35);color:#dbeafe;padding:4px 12px;border-radius:999px;font-size:0.76rem;font-weight:600">Order of Operations</span><span style="background:rgba(30,58,138,0.55);border:1px solid rgba(96,165,250,0.35);color:#dbeafe;padding:4px 12px;border-radius:999px;font-size:0.76rem;font-weight:600">Powers &amp; Squares</span><span style="background:rgba(30,58,138,0.55);border:1px solid rgba(96,165,250,0.35);color:#dbeafe;padding:4px 12px;border-radius:999px;font-size:0.76rem;font-weight:600">Solving Equations</span></div>
+      </div>
+      <div style="background:rgba(15,23,42,0.72);border:1px solid rgba(148,163,184,0.24);border-radius:16px;padding:16px">
+        <div style="font-size:0.72rem;color:#93c5fd;font-weight:700;letter-spacing:0.06em">QUESTION</div>
+        <div style="font-size:1.35rem;font-weight:800;color:#f8fafc;margin-bottom:12px">Solve: 1/2 + 4/3</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px">
+          <div style="background:rgba(127,29,29,0.45);border:1px solid rgba(248,113,113,0.5);border-radius:12px;padding:10px"><div style="font-size:0.68rem;color:#fca5a5;font-weight:700">YOUR STEP</div><div style="font-size:0.95rem;font-weight:800;color:#fff;margin:3px 0">(1+4)/(2+3) = 5/5 = 1</div><div style="font-size:0.72rem;color:#fecaca">Added tops &amp; bottoms!</div></div>
+          <div style="background:rgba(6,78,59,0.48);border:1px solid rgba(52,211,153,0.5);border-radius:12px;padding:10px"><div style="font-size:0.68rem;color:#6ee7b7;font-weight:700">SMART HINT</div><div style="font-size:0.95rem;font-weight:800;color:#fff;margin:3px 0">3/6 + 8/6 = 11/6</div><div style="font-size:0.72rem;color:#a7f3d0">Match bottoms first!</div></div>
         </div>
-        <div class="hub-grid">
-          <div class="hub-card" style="border-top:3px solid #10b981">
-            <div style="font-size:1.25rem;margin-bottom:4px">🎓 <b style="color:#34d399;font-size:0.95rem">For Students (Grades 6–8)</b></div>
-            <div style="font-size:0.84rem;color:#cbd5e1;line-height:1.45">Solve fun algebra problems, get clear visual hints when a step goes wrong, and earn mastery streaks at your own pace.</div>
-          </div>
-          <div class="hub-card" style="border-top:3px solid #38bdf8">
-            <div style="font-size:1.25rem;margin-bottom:4px">👩‍🏫 <b style="color:#38bdf8;font-size:0.95rem">For Mentors &amp; Teachers</b></div>
-            <div style="font-size:0.84rem;color:#cbd5e1;line-height:1.45">Add new practice questions for your class, post live announcements, and see which math rules students find tricky.</div>
-          </div>
-          <div class="hub-card" style="border-top:3px solid #a5b4fc">
-            <div style="font-size:1.25rem;margin-bottom:4px">🛡️ <b style="color:#a5b4fc;font-size:0.95rem">For School Admins &amp; Judges</b></div>
-            <div style="font-size:0.84rem;color:#cbd5e1;line-height:1.45">View all student and mentor workspaces, inspect the live AI confidence engine, and download clean progress reports.</div>
-          </div>
-        </div>
-        <div style="background:rgba(15,23,42,0.84);border:1px solid rgba(56,189,248,0.22);border-radius:16px;padding:14px 18px;margin-bottom:14px">
-          <div style="font-size:0.75rem;font-weight:700;letter-spacing:0.06em;color:#38bdf8;text-transform:uppercase;margin-bottom:10px">How Learning Works in 3 Simple Steps</div>
-          <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:14px">
-            <div style="display:flex;gap:10px;align-items:flex-start"><span style="min-width:26px;height:26px;border-radius:50%;background:#2563eb;color:#fff;font-weight:800;font-size:0.82rem;display:flex;align-items:center;justify-content:center">1</span><div><b style="color:#f8fafc;font-size:0.86rem">Try a Math Question</b><div style="color:#94a3b8;font-size:0.8rem">Pick a topic or type your own step using the math keypad.</div></div></div>
-            <div style="display:flex;gap:10px;align-items:flex-start"><span style="min-width:26px;height:26px;border-radius:50%;background:#0284c7;color:#fff;font-weight:800;font-size:0.82rem;display:flex;align-items:center;justify-content:center">2</span><div><b style="color:#f8fafc;font-size:0.86rem">See What Happened</b><div style="color:#94a3b8;font-size:0.8rem">Compare your step side-by-side with a simple number example.</div></div></div>
-            <div style="display:flex;gap:10px;align-items:flex-start"><span style="min-width:26px;height:26px;border-radius:50%;background:#10b981;color:#052e16;font-weight:800;font-size:0.82rem;display:flex;align-items:center;justify-content:center">3</span><div><b style="color:#f8fafc;font-size:0.86rem">Build Your Streak</b><div style="color:#94a3b8;font-size:0.8rem">Practice similar problems and review them later so you never forget.</div></div></div>
-          </div>
-        </div>
-        """,
+        <div style="background:rgba(16,185,129,0.16);border:1px solid rgba(52,211,153,0.4);border-radius:12px;padding:9px 12px;font-size:0.8rem;color:#ecfdf5"><b>&#10003; Rule Unlocked &amp; Mastery Level Up!</b><br><span style="color:#a7f3d0;font-size:0.74rem">2 quick practice questions ready to lock in your skill</span></div>
+      </div>
+    </div>
+    """,
         unsafe_allow_html=True,
+    )
+    _render_mastery_rings(
+        [
+            ("Fractions", 82, "#38bdf8"),
+            ("Brackets & Minus", 74, "#818cf8"),
+            ("Order of Ops", 91, "#34d399"),
+            ("Powers & Squares", 68, "#fbbf24"),
+            ("Solving Equations", 79, "#f472b6"),
+        ]
     )
     db = store()
     if "learner" not in s:
