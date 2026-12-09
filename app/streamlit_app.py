@@ -1395,6 +1395,34 @@ st.segmented_control(
     key="desktop_ribbon_nav",
     on_change=_on_ribbon_change,
 )
+import json as _json
+
+_HUB_PATH = Path("data/classroom_hub.json")
+
+
+def _load_hub() -> dict:
+    if _HUB_PATH.is_file():
+        try:
+            return _json.loads(_HUB_PATH.read_text(encoding="utf-8"))
+        except Exception:
+            pass
+    return {
+        "announcements": [
+            {
+                "title": "Welcome to BugLens Class!",
+                "body": "Try Fraction Addition first and check Reasoning Review if you get stuck.",
+                "author": "Prof. Sharma",
+            }
+        ],
+        "custom_questions": [],
+    }
+
+
+def _save_hub(data: dict) -> None:
+    _HUB_PATH.parent.mkdir(parents=True, exist_ok=True)
+    _HUB_PATH.write_text(_json.dumps(data, indent=2), encoding="utf-8")
+
+
 _hub_state = _load_hub()
 if _hub_state.get("announcements") and s.get("custom_view") not in (_MENTOR_KEY, _ADMIN_KEY):
     _la = _hub_state["announcements"][0]
