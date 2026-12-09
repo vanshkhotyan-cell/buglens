@@ -811,49 +811,6 @@ def overview():
         "</div>",
         unsafe_allow_html=True,
     )
-    with st.expander(
-        "Role-Based Sign-In Portal (Student • Mentor / Teacher • Admin)", expanded=True
-    ):
-        r_col1, r_col2, r_col3 = st.columns([1.2, 1.4, 1])
-        _sel_role = r_col1.selectbox(
-            "Select Portal Role",
-            ["Student", "Mentor / Teacher", "Admin"],
-            index=["Student", "Mentor / Teacher", "Admin"].index(s.get("portal_role", "Student")),
-            key="portal_role_sel",
-        )
-        _sel_user = r_col2.text_input(
-            "Name / ID",
-            value=s.get("portal_user", ""),
-            placeholder="e.g., Vansh, Prof. Sharma, Admin",
-            key="portal_user_in",
-        )
-        _sel_pass = r_col3.text_input(
-            "Access Code (Mentor/Admin)",
-            type="password",
-            placeholder="Optional for Student",
-            key="portal_pass_in",
-        )
-        if st.button("Sign In to Role Workspace", type="primary", key="portal_login_btn"):
-            _clean_u = (_sel_user or "").strip() or _sel_role
-            if _sel_role == "Mentor / Teacher" and _sel_pass not in (
-                "",
-                "buglens-mentor",
-                "mentor123",
-            ):
-                st.warning("Invalid Mentor passcode (demo code: buglens-mentor).")
-            elif _sel_role == "Admin" and _sel_pass not in ("", "buglens-admin", "admin123"):
-                st.warning("Invalid Admin passcode (demo code: buglens-admin).")
-            else:
-                s["portal_role"] = _sel_role
-                s["portal_user"] = _clean_u
-                s["active_profile"] = f"{_clean_u} ({_sel_role})"
-                _dest = (
-                    JUDGE
-                    if _sel_role == "Admin"
-                    else (RESEARCH if _sel_role == "Mentor / Teacher" else TUTOR)
-                )
-                navigate(_dest)
-                st.rerun()
     st.markdown(
         '<div class="hub-grid">'
         '<div class="hub-card"><div style="font-size:0.72rem;font-weight:700;color:#34d399;text-transform:uppercase">1. Student Workspace</div><div style="font-size:0.84rem;color:#cbd5e1;margin-top:4px">Solve curated or mentor-assigned algebra steps, inspect causal AST counterexamples, and track BKT mastery.</div></div>'
@@ -963,6 +920,49 @@ def overview():
             performance(demo.history(learner))
             estimates(demo, learner)
             review_items(demo, learner, "review", "demo")
+    with st.expander(
+        "Role-Based Sign-In Portal (Student • Mentor / Teacher • Admin)", expanded=True
+    ):
+        r_col1, r_col2, r_col3 = st.columns([1.2, 1.4, 1])
+        _sel_role = r_col1.selectbox(
+            "Select Portal Role",
+            ["Student", "Mentor / Teacher", "Admin"],
+            index=["Student", "Mentor / Teacher", "Admin"].index(s.get("portal_role", "Student")),
+            key="portal_role_sel",
+        )
+        _sel_user = r_col2.text_input(
+            "Name / ID",
+            value=s.get("portal_user", ""),
+            placeholder="e.g., Vansh, Prof. Sharma, Admin",
+            key="portal_user_in",
+        )
+        _sel_pass = r_col3.text_input(
+            "Access Code (Mentor/Admin)",
+            type="password",
+            placeholder="Optional for Student",
+            key="portal_pass_in",
+        )
+        if st.button("Sign In to Role Workspace", type="primary", key="portal_login_btn"):
+            _clean_u = (_sel_user or "").strip() or _sel_role
+            if _sel_role == "Mentor / Teacher" and _sel_pass not in (
+                "",
+                "buglens-mentor",
+                "mentor123",
+            ):
+                st.warning("Invalid Mentor passcode (demo code: buglens-mentor).")
+            elif _sel_role == "Admin" and _sel_pass not in ("", "buglens-admin", "admin123"):
+                st.warning("Invalid Admin passcode (demo code: buglens-admin).")
+            else:
+                s["portal_role"] = _sel_role
+                s["portal_user"] = _clean_u
+                s["active_profile"] = f"{_clean_u} ({_sel_role})"
+                _dest = (
+                    JUDGE
+                    if _sel_role == "Admin"
+                    else (RESEARCH if _sel_role == "Mentor / Teacher" else TUTOR)
+                )
+                navigate(_dest)
+                st.rerun()
 
 
 def progress():
