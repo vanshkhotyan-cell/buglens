@@ -214,6 +214,21 @@ def workspace():
 
     with st.container(border=True, key="response_card"):
         st.subheader("Your attempt")
+        _tokens = {"a/b": "/", "x²": "^2", "( )": "()", "−": " - ", "+": " + ", "=": " = "}
+
+        def _ins_tok():
+            _k = s.get("math_keypad")
+            if _k in _tokens:
+                s["attempt"] = (s.get("attempt") or "") + _tokens[_k]
+                s["math_keypad"] = None
+
+        st.segmented_control(
+            "Quick math symbols",
+            list(_tokens),
+            label_visibility="collapsed",
+            key="math_keypad",
+            on_change=_ins_tok,
+        )
         attempt = field(
             st.text_area,
             "Answer or working",
@@ -1187,7 +1202,13 @@ with m_col.popover("☰"):
         key="nav_left_radio",
         on_change=lambda: navigate(s["nav_left_radio"]),
     )
-b_col.html('<div class="brand" style="margin:0"><i aria-hidden="true"></i>BugLens</div>')
+b_col.html(
+    '<div class="ide-topbar"><span class="ide-logo">BugLens</span><span class="ide-pill"><span class="ide-dot"></span>NEURO-SYMBOLIC IDE • &lt;1 MS CPU • ECE 0.0436</span></div>'
+)
+st.markdown(
+    "<style>#MainMenu,header[data-testid=stHeader],[data-testid=stToolbar],[data-testid=stDecoration],footer{display:none!important}.block-container{padding-top:1.1rem!important;padding-bottom:2rem!important;max-width:1280px!important}.ide-topbar{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.ide-logo{font-size:1.35rem;font-weight:800;letter-spacing:-0.02em;background:linear-gradient(135deg,#38bdf8 0%,#818cf8 55%,#34d399 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent}.ide-pill{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:999px;font-size:0.72rem;font-weight:600;letter-spacing:0.03em;background:rgba(15,23,42,0.85);border:1px solid rgba(56,189,248,0.32);color:#bae6fd}.ide-dot{width:7px;height:7px;border-radius:50%;background:#10b981;box-shadow:0 0 8px #10b981}div[class*=st-key-math_canvas]{background:radial-gradient(circle at top right,rgba(56,189,248,0.12),transparent 55%),linear-gradient(180deg,rgba(15,23,42,0.94),rgba(9,14,28,0.98))!important;border:1px solid rgba(56,189,248,0.32)!important;border-radius:16px!important;padding:1.15rem 1.35rem!important;box-shadow:0 16px 36px -12px rgba(2,6,23,0.85)!important}div[class*=st-key-response_card],[data-testid=stVerticalBlockBorderWrapper]{background:rgba(15,23,42,0.72)!important;backdrop-filter:blur(12px)!important;border:1px solid rgba(148,163,184,0.22)!important;border-radius:16px!important;box-shadow:0 12px 30px -10px rgba(2,6,23,0.75)!important;transition:border-color 0.2s ease,transform 0.2s ease}div[class*=st-key-response_card]:hover{border-color:rgba(56,189,248,0.42)!important}[data-testid=stMetric]{background:linear-gradient(145deg,rgba(15,23,42,0.9),rgba(30,41,59,0.65))!important;border:1px solid rgba(56,189,248,0.24)!important;border-radius:14px!important;padding:14px 16px!important;box-shadow:0 8px 24px -8px rgba(2,6,23,0.7)!important}button[kind=primary],[data-testid=stBaseButton-primary]{background:linear-gradient(135deg,#2563eb 0%,#0284c7 100%)!important;border:1px solid rgba(125,211,252,0.45)!important;border-radius:10px!important;font-weight:600!important;box-shadow:0 6px 20px -4px rgba(37,99,235,0.55)!important;transition:all 0.18s ease!important}button[kind=primary]:hover,[data-testid=stBaseButton-primary]:hover{transform:translateY(-1px)!important;box-shadow:0 10px 26px -4px rgba(56,189,248,0.65)!important}</style>",
+    unsafe_allow_html=True,
+)
 q_col.segmented_control(
     "Evaluator Views",
     [JUDGE, RESEARCH],
