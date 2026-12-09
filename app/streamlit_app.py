@@ -827,11 +827,11 @@ def overview():
                 <text x="20" y="43" fill="#f8fafc" font-size="14" font-weight="800" font-family="monospace">Solve:  2/3  +  1/4</text>
                 <rect x="8" y="62" width="146" height="58" rx="10" fill="#450a0a" stroke="#f43f5e" stroke-opacity="0.7"/>
                 <text x="18" y="80" fill="#fda4af" font-size="9.5" font-weight="700">YOUR STEP</text>
-                <text x="18" y="98" fill="#fecdd3" font-size="13" font-weight="800" font-family="monospace">(2+1)/(3+4) = 3/7</text>
+                <text x="18" y="98" fill="#fecdd3" font-size="13" font-weight="800" font-family="monospace">(1+4)/(2+3) = 5/5 = 1</text>
                 <text x="18" y="112" fill="#fda4af" font-size="9">Added tops &amp; bottoms!</text>
                 <rect x="166" y="62" width="146" height="58" rx="10" fill="#064e3b" stroke="#10b981" stroke-opacity="0.7"/>
                 <text x="176" y="80" fill="#6ee7b7" font-size="9.5" font-weight="700">SMART HINT</text>
-                <text x="176" y="98" fill="#d1fae5" font-size="13" font-weight="800" font-family="monospace">8/12 + 3/12 = 11/12</text>
+                <text x="176" y="98" fill="#d1fae5" font-size="13" font-weight="800" font-family="monospace">3/6 + 8/6 = 11/6</text>
                 <text x="176" y="112" fill="#6ee7b7" font-size="9">Match bottoms first!</text>
                 <rect x="8" y="130" width="304" height="46" rx="10" fill="#0f172a" stroke="#34d399" stroke-opacity="0.45"/>
                 <circle cx="28" cy="153" r="10" fill="#10b981"/>
@@ -943,49 +943,6 @@ def overview():
             performance(demo.history(learner))
             estimates(demo, learner)
             review_items(demo, learner, "review", "demo")
-    with st.expander(
-        "Role-Based Sign-In Portal (Student • Mentor / Teacher • Admin)", expanded=True
-    ):
-        r_col1, r_col2, r_col3 = st.columns([1.2, 1.4, 1])
-        _sel_role = r_col1.selectbox(
-            "Select Portal Role",
-            ["Student", "Mentor / Teacher", "Admin"],
-            index=["Student", "Mentor / Teacher", "Admin"].index(s.get("portal_role", "Student")),
-            key="portal_role_sel",
-        )
-        _sel_user = r_col2.text_input(
-            "Name / ID",
-            value=s.get("portal_user", ""),
-            placeholder="e.g., Vansh, Prof. Sharma, Admin",
-            key="portal_user_in",
-        )
-        _sel_pass = r_col3.text_input(
-            "Access Code (Mentor/Admin)",
-            type="password",
-            placeholder="Optional for Student",
-            key="portal_pass_in",
-        )
-        if st.button("Sign In to Role Workspace", type="primary", key="portal_login_btn"):
-            _clean_u = (_sel_user or "").strip() or _sel_role
-            if _sel_role == "Mentor / Teacher" and _sel_pass not in (
-                "",
-                "buglens-mentor",
-                "mentor123",
-            ):
-                st.warning("Invalid Mentor passcode (demo code: buglens-mentor).")
-            elif _sel_role == "Admin" and _sel_pass not in ("", "buglens-admin", "admin123"):
-                st.warning("Invalid Admin passcode (demo code: buglens-admin).")
-            else:
-                s["portal_role"] = _sel_role
-                s["portal_user"] = _clean_u
-                s["active_profile"] = f"{_clean_u} ({_sel_role})"
-                _dest = (
-                    JUDGE
-                    if _sel_role == "Admin"
-                    else (RESEARCH if _sel_role == "Mentor / Teacher" else TUTOR)
-                )
-                navigate(_dest)
-                st.rerun()
 
 
 def progress():
@@ -1325,7 +1282,7 @@ def research():
     )
 
 
-b_col, t_col = st.columns([5.8, 1.2])
+b_col, r_col, t_col = st.columns([4.6, 1.35, 1.15])
 _role_now = s.get("portal_role", "Student")
 _user_now = s.get("active_profile", "Guest Session")
 b_col.html(
@@ -1350,7 +1307,18 @@ st.markdown(
 _MENTOR_KEY = "Mentor Hub"
 _ADMIN_KEY = "Admin Console"
 _ribbon_labels = {**DESTINATIONS, _MENTOR_KEY: "Mentor Hub", _ADMIN_KEY: "Admin Console"}
-_ribbon_pages = [OVERVIEW, TUTOR, EVIDENCE, PRACTICE, PROGRESS, QUEUE, _MENTOR_KEY, _ADMIN_KEY]
+_ribbon_pages = [
+    OVERVIEW,
+    TUTOR,
+    EVIDENCE,
+    PRACTICE,
+    PROGRESS,
+    QUEUE,
+    JUDGE,
+    RESEARCH,
+    _MENTOR_KEY,
+    _ADMIN_KEY,
+]
 _cur_pg = (
     s.get("custom_view")
     if s.get("custom_view") in (_MENTOR_KEY, _ADMIN_KEY)
@@ -1404,6 +1372,7 @@ def _save_hub(data: dict) -> None:
     _HUB_PATH.write_text(_json.dumps(data, indent=2), encoding="utf-8")
 
 
+_hub_state = _load_hub()
 _hub_state = _load_hub()
 if _hub_state.get("announcements") and s.get("custom_view") not in (_MENTOR_KEY, _ADMIN_KEY):
     _la = _hub_state["announcements"][0]
@@ -1556,12 +1525,6 @@ def _save_hub(data: dict) -> None:
 
 
 _hub_state = _load_hub()
-if _hub_state.get("announcements") and s.get("custom_view") not in (_MENTOR_KEY, _ADMIN_KEY):
-    _la = _hub_state["announcements"][0]
-    st.markdown(
-        f'<div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;background:rgba(30,58,138,0.28);border:1px solid rgba(96,165,250,0.42);border-radius:12px;padding:8px 14px;margin:4px 0 10px 0;font-size:0.82rem;color:#dbeafe"><span>📢 <b>{_la.get("title", "Class Notice")}:</b> {_la.get("body", "")}</span><span style="font-size:0.74rem;color:#93c5fd">Posted by {_la.get("author", "Mentor")}</span></div>',
-        unsafe_allow_html=True,
-    )
 st.markdown(
     '<div id="buglens-nav"></div><style>div:has(#buglens-nav) + div, .stElementContainer:has(#buglens-nav) + .stElementContainer{display:none!important}</style>',
     unsafe_allow_html=True,
