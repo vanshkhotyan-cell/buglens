@@ -485,26 +485,52 @@ def practice():
         return
     example = item.example
     with st.container(key="math_canvas"):
-        st.caption(f"{s.practice_label} · {item.source}")
-        st.subheader("Try this question")
-        st.latex(example.question)
-        st.write(s.practice_family.reflection)
-    with st.container(border=True, key="response_card"):
-        if "learner" in s:
-            st.caption("Your first saved answer to this question counts toward learner memory.")
-        answer = field(st.text_input, "Practice answer", "answer", "", practice=True, max_chars=300)
-        explanation = field(
-            st.text_area,
-            "Self-explanation (required)",
-            "explanation",
-            "",
-            practice=True,
-            max_chars=1500,
-            placeholder="Which rule did you use, and how did you check your answer?",
+        st.info(
+            "Stage 1: Solve with Visual Model  ->  Stage 2: Guided Reasoning  ->  Stage 3: Symbolic Review"
         )
+        st.caption(f"{s.practice_label} · {item.source}")
+        qc, vc = st.columns([1.15, 1])
+        with qc.container(border=True):
+            st.markdown("**Target Problem**")
+            st.latex(example.question)
+            st.caption("Expected format: simplified fraction (e.g., `7/8`) or integer.")
+        with vc.container(border=True):
+            st.markdown("**Visual Concept Model**")
+            _m = __import__("re").findall(r"(\d+)\s*/\s*(\d+)", str(example.question))
+            if len(_m) >= 2 and _m[0][1] == _m[1][1] and int(_m[0][1]) <= 16:
+                _a, _d, _b = int(_m[0][0]), int(_m[0][1]), int(_m[1][0])
+                _bar = "".join(
+                    "🟦" if k < _a else ("🟧" if k < _a + _b else "⬜") for k in range(_d)
+                )
+                st.markdown(f"### {_bar}")
+                st.caption(f"Blue: {_a}/{_d} · Orange: {_b}/{_d} · Unit: 1/{_d}")
+            else:
+                st.info("Identify the shared unit or structural rule before combining terms.")
+        st.write(s.practice_family.reflection)
+        with st.container(border=True, key="response_card"):
+            st.markdown("**Step 1 · Mathematical Answer**")
+            answer = field(
+                st.text_input,
+                "Practice answer",
+                "answer",
+                "",
+                practice=True,
+                max_chars=80,
+                placeholder="e.g., 7/8",
+            )
+            st.markdown("**Step 2 · Explain Your Reasoning**")
+            explanation = field(
+                st.text_area,
+                "Self-explanation (required)",
+                "explanation",
+                "",
+                practice=True,
+                max_chars=1500,
+            )
         if st.button(
-            "Save practice response",
+            "Verify & Save Practice Response ->",
             type="primary",
+            use_container_width=True,
             disabled=not (answer.strip() and explanation.strip()) or "reflection" in s,
         ):
             outcome = classify(example, answer)
@@ -610,62 +636,64 @@ def metrics(decision, result, probe):
 
 def judge():
     st.title(JUDGE)
+    st.caption("4-Stage Neuro-Symbolic Diagnostic Pipeline")
+    _sub = s.get("submission")
+    _tr = s.get("replay_outputs") or []
+    _dg = s.get("diagnosis")
+    _dc = getattr(_dg, "decision", None)
+    c1, c2, c3, c4 = st.columns(4)
+    c1.metric("1. Attempt", "Submitted" if _sub else "Awaiting")
+    c2.metric("2. Evidence", f"{len(_tr)} traces" if _tr else "None")
+    c3.metric("3. Diagnosis", getattr(_dc, "top_bug_id", None) or "Pending")
+    c4.metric("4. Policy", getattr(_dc, "action", None) or "Awaiting")
     with st.container(border=True):
-        if "submission" not in s:
-            st.info("Confirm a tutor attempt to inspect its live replay.")
+        st.markdown("#### Live Reasoning Pipeline & Trace Replay")
+        if not _sub:
+            st.info("Submit an attempt or pick a Contract Case below.")
         else:
             st.write(s.replay_message)
-            for trace in s.replay_outputs:
-                with st.expander(trace.bug_id):
+            for trace in _tr:
+                with st.expander(f"Rule Trace: {trace.bug_id}"):
                     st.json(trace.model_dump())
-        st.caption("Confirmed attempt · live diagnostic handoff")
-        metrics(s.get("diagnosis"), s.get("assessment"), s.get("probe"))
-        st.divider()
-        if "demo_case" not in s:
-            s.demo_case = s.get("active_case", "Off")
-        case = st.selectbox("Contract demonstration", ["Off", *CASES], key="demo_case")
-        if case == "Off":
-            s.pop("demo_result", None)
-            s.pop("active_case", None)
-            return
-        question, answer, replays, bank = CASES[case]
-        if case != s.get("active_case") or "demo_result" not in s:
-            s.demo_result = diagnose(replays, bank)
-            s.active_case = case
-        result = s.demo_result
-        st.info("Contract fixture · simulated evidence for a separate worked example.")
-        st.write(f"Fixture question: {question} · Scripted answer: {answer}")
-        st.caption("Inputs · uniform prior, scripted replay and binary probe likelihoods")
-        st.json(
-            {
-                "replay": [r.model_dump() for r in replays],
-                "match_likelihood_by_class": {
-                    p.template_id: dict(
-                        zip(result.decision.posterior, p.match_likelihood, strict=True)
-                    )
-                    for p in bank
-                },
-            },
-            expanded=False,
-        )
-        st.caption("Computed from fixture inputs · symbolic-only fusion and selective policy")
-        metrics(result.decision, result, result.selected)
-        if result.selected:
-            st.write(f"Selected probe · {result.selected.template_id}")
-            st.latex(result.selected.question_latex)
-            st.caption("Choose a simulated response to the fixture probe.")
-            response_controls(result, demo=True)
-        elif result.decision.action == "TEACH":
-            lesson = build_lesson(question, result.decision)
-            if lesson:
-                st.write(lesson.family.rule)
-                st.latex(lesson.original.steps)
-                st.caption("Targeted practice · fixture")
-                st.latex(lesson.practice.question)
-            else:
-                st.caption("A verified lesson for this fixture question is unavailable.")
-        else:
-            st.caption("ABSTAIN · targeted teaching withheld.")
+            metrics(_dg, s.get("assessment"), s.get("probe"))
+    st.divider()
+    st.markdown("### Contract Demonstration & Audit Fixture")
+    if "demo_case" not in s:
+        s.demo_case = s.get("active_case", "Off")
+    case = st.selectbox("Verification case", ["Off", *CASES], key="demo_case")
+    if case == "Off":
+        s.pop("demo_result", None)
+        s.pop("active_case", None)
+        return
+    question, answer, replays, bank = CASES[case]
+    if case != s.get("active_case") or "demo_result" not in s:
+        s.demo_result = diagnose(replays, bank)
+        s.active_case = case
+    result = s.demo_result
+    e1, e2, e3 = st.columns(3)
+    with e1.container(border=True):
+        st.markdown("**1. Input & Student Response**")
+        st.latex(question)
+        st.write(f"Scripted answer: `{answer}`")
+    with e2.container(border=True):
+        st.markdown("**2. Symbolic Rule Evidence**")
+        for r in replays:
+            st.write(f"- `{r.bug_id}`")
+        with st.expander("Raw replay & likelihood JSON"):
+            st.json({"replay": [r.model_dump() for r in replays]}, expanded=False)
+    with e3.container(border=True):
+        st.markdown("**3. Selected Policy Decision**")
+        st.success(f"Action: **{result.decision.action}**")
+    metrics(result.decision, result, result.selected)
+    if result.selected:
+        st.latex(result.selected.question_latex)
+        responseControls(result, demo=True)
+    elif result.decision.action == "TEACH":
+        lesson = build_lesson(question, result.decision)
+        if lesson:
+            st.write(lesson.family.rule)
+            st.latex(lesson.original.steps)
+            st.latex(lesson.practice.question)
 
 
 def store():
@@ -744,24 +772,33 @@ def event_table(events):
 
 
 def estimates(db, learner):
-    st.caption(
-        "Each probability estimates whether one rule error is active. The five estimates use provisional inverse BKT parameters and have no validated mastery interpretation."
+    st.info(
+        "**Provisional Inverse-BKT Notice:** Tracks active misconception risk (`50%` = uncalibrated prior)."
     )
-    st.table(
-        [
-            {
-                "Family": {
-                    "fraction_add": "Fraction addition",
-                    "binomial_expand": "Binomial squares",
-                    "operator_precedence": "Operator precedence",
-                    "unary_minus_distrib": "Bracket subtraction",
-                    "transposition_sign": "Solving equations",
-                }.get(family, family),
-                "Estimated active probability": f"{p:.1%}",
-            }
-            for family, p in db.prior(learner).active.items()
-        ]
-    )
+    _nm = {
+        "fraction_add": "Fraction addition",
+        "binomial_expand": "Binomial squares",
+        "operator_precedence": "Operator precedence",
+        "unary_minus_distrib": "Bracket subtraction",
+        "transposition_sign": "Solving equations",
+    }
+    _seen = {e.get("family") for e in db.history(learner) if e.get("family")}
+    for fam, prob in db.prior(learner).active.items():
+        lbl = _nm.get(fam, fam)
+        st_txt = (
+            "No evidence collected"
+            if (fam not in _seen and abs(prob - 0.5) < 1e-6)
+            else (
+                "Misconception suspected"
+                if prob > 0.55
+                else ("Misconception resolved" if prob > 0.25 else "Mastery retained")
+            )
+        )
+        with st.container(border=True):
+            c1, c2 = st.columns([2.2, 1])
+            c1.markdown(f"**{lbl}** — Risk: `{prob:.0%}` · Mastery: `{1 - prob:.0%}`")
+            c2.markdown(f"**`{st_txt}`**")
+            st.progress(max(0.0, min(1.0, 1.0 - prob)))
 
 
 def review_items(db, learner, session, prefix):
@@ -778,7 +815,16 @@ def review_items(db, learner, session, prefix):
             st.rerun()
         return
     if not queue:
-        st.info("No families are eligible for review this session.")
+        with st.container(border=True):
+            st.markdown("### You are all caught up!")
+            st.write("No misconception families are due for retention review right now.")
+            st.button(
+                "Start New Practice Session ->",
+                type="primary",
+                on_click=navigate,
+                args=(PRACTICE,),
+                key=prefix + "_empty_cta",
+            )
         return
     item = queue[0]
     st.write("Eligible families · " + ", ".join(q.family for q in queue))
@@ -950,36 +996,42 @@ def progress():
     reg_p = Path("data/student_profiles.json")
     reg = json.loads(reg_p.read_text(encoding="utf-8")) if reg_p.exists() else {}
     cur = s.get("active_profile", "Guest (Session)")
-    mode = st.radio(
-        "Session mode",
-        ["Guest (Session)", "Student Sign-In"],
-        index=0 if cur == "Guest (Session)" else 1,
-        horizontal=True,
-        key="auth_mode",
-    )
-    sel = "Guest (Session)"
-    if mode == "Guest (Session)":
-        if cur != "Guest (Session)":
-            s["active_profile"] = "Guest (Session)"
-            s.pop("learner", None)
-            s.pop("memory_session", None)
-            st.rerun()
-    else:
-        c1, c2 = st.columns([3, 1])
-        name_in = c1.text_input(
-            "Student Name or Roll ID",
-            value="" if cur == "Guest (Session)" else cur,
-            placeholder="e.g., Vansh_G8",
-            key="login_name",
-        ).strip()
-        if c2.button("Sign In / Load", key="login_btn") and name_in:
-            pdb = store()
-            if name_in not in reg:
-                reg[name_in] = pdb.create_learner()
+    with st.container(border=True):
+        st.markdown("#### Continue your learning journey")
+        sel = st.radio(
+            "Session Mode",
+            ["Guest (Session)", "Student Sign-In"],
+            index=0 if cur == "Guest (Session)" else 1,
+            horizontal=True,
+            key="auth_mode",
+        )
+        if sel == "Guest (Session)":
+            st.caption("Guest mode stores progress for this session only.")
+            if cur != "Guest (Session)":
+                s["active_profile"] = "Guest (Session)"
+                s.pop("learner", None)
+                s.pop("memory_session", None)
+                st.rerun()
+        else:
+            c1, c2 = st.columns([2.5, 1])
+            name_in = c1.text_input(
+                "Student Name or Roll ID",
+                value="" if cur == "Guest (Session)" else cur,
+                placeholder="e.g., Aarav_G7",
+                key="login_name",
+            ).strip()
+            if (
+                c2.button(
+                    "Load Profile ->", type="primary", use_container_width=True, key="login_btn"
+                )
+                and name_in
+            ):
+                db, _, _ = active_memory()
+                reg[name_in] = db.create_learner()
                 reg_p.parent.mkdir(parents=True, exist_ok=True)
                 reg_p.write_text(json.dumps(reg, indent=2), encoding="utf-8")
-            s["active_profile"] = name_in
-            s["learner"] = reg[name_in]
+                s["active_profile"] = name_in
+                s["learner"] = reg[name_in]
             pdb.start_session(reg[name_in], "practice")
             s["memory_session"] = "practice"
             st.rerun()
@@ -1311,63 +1363,60 @@ def _on_ribbon_change():
 
 b_col, m_col, a_col, t_col = st.columns([4.1, 1.25, 1.45, 1.15])
 with m_col.popover("More Views", use_container_width=True):
-    st.caption("Diagnostics, Research & Portals")
-    for _vp in _PRO_PAGES:
-        if st.button(_ribbon_labels[_vp], key=f"more_nav_{_vp}", use_container_width=True):
-            if _vp in (_MENTOR_KEY, _ADMIN_KEY):
-                s["custom_view"] = _vp
-            else:
-                s["custom_view"] = None
-                navigate(_vp)
+    st.caption("**Learning**")
+    for _lbl, _pg in [(EVIDENCE, EVIDENCE), (QUEUE, QUEUE)]:
+        if st.button(_lbl, use_container_width=True, key=f"nl_{_lbl}"):
+            s["custom_view"] = None
+            navigate(_pg)
             st.rerun()
-with a_col.popover(f"Sign In / Up", use_container_width=True):
-    _t_in, _t_up = st.tabs(["Sign In", "Sign Up"])
-    with _t_in:
-        _r_in = st.selectbox("Role", ["Student", "Mentor / Teacher", "Admin"], key="hdr_role_in")
-        _u_in = st.text_input(
-            "Name or Roll ID",
-            value=s.get("portal_user", ""),
-            placeholder="e.g., Vansh",
-            key="hdr_user_in",
-        )
-        _p_in = st.text_input(
-            "Passcode (Mentor/Admin)",
-            type="password",
-            placeholder="buglens-mentor / buglens-admin",
-            key="hdr_pass_in",
-        )
-        if st.button("Enter Workspace", type="primary", use_container_width=True, key="hdr_btn_in"):
-            _cu = (_u_in or "").strip() or "Vansh"
-            if _r_in == "Mentor / Teacher" and _p_in not in ("", "buglens-mentor", "mentor123"):
-                st.warning("Passcode: buglens-mentor")
-            elif _r_in == "Admin" and _p_in not in ("", "buglens-admin", "admin123"):
-                st.warning("Passcode: buglens-admin")
+    st.caption("**Progress & Benchmarks**")
+    for _lbl, _pg in [(RESEARCH, RESEARCH), ("Phase 12 Acceptance", "Phase 12 Acceptance")]:
+        if st.button(_lbl, use_container_width=True, key=f"np_{_lbl}"):
+            s["custom_view"] = None
+            navigate(_pg)
+            st.rerun()
+    st.caption("**Administration & Research**")
+    for _lbl in [JUDGE, "Mentor Hub", "Admin Console"]:
+        if st.button(_lbl, use_container_width=True, key=f"na_{_lbl}"):
+            if _lbl == JUDGE:
+                s["custom_view"] = None
+                navigate(JUDGE)
             else:
-                s["portal_role"] = _r_in
+                s["custom_view"] = _lbl
+            st.rerun()
+with a_col.popover("Account & Role", use_container_width=True):
+    st.caption("Continue your learning journey or switch evaluator role.")
+    _ti, _tu = st.tabs(["Sign In", "Student Sign Up"])
+    with _ti:
+        _ri = st.selectbox("Role", ["Student", "Mentor / Teacher", "Admin"], key="hr_in")
+        _ui = st.text_input("Name or Roll ID", value=s.get("portal_user", ""), key="hu_in")
+        _pi = st.text_input("Passcode", type="password", key="hp_in") if _ri != "Student" else ""
+        if st.button("Continue ->", type="primary", use_container_width=True, key="hb_in"):
+            _cu = (_ui or "").strip() or "Guest Student"
+            _mo = _pi in ("", os.getenv("BUGLENS_MENTOR_CODE", "buglens-mentor"))
+            _ao = _pi in ("", os.getenv("BUGLENS_ADMIN_CODE", "buglens-admin"))
+            if (_ri == "Mentor / Teacher" and not _mo) or (_ri == "Admin" and not _ao):
+                st.error("Invalid evaluator passcode.")
+            else:
+                s["portal_role"] = _ri
                 s["portal_user"] = _cu
-                s["active_profile"] = f"{_cu} ({_r_in})"
+                s["active_profile"] = f"{_cu} ({_ri})"
                 s["custom_view"] = (
                     "Mentor Hub"
-                    if _r_in == "Mentor / Teacher"
-                    else ("Admin Console" if _r_in == "Admin" else None)
+                    if _ri == "Mentor / Teacher"
+                    else ("Admin Console" if _ri == "Admin" else None)
                 )
                 st.rerun()
-    with _t_up:
-        _u_up = st.text_input(
-            "Student Full Name", placeholder="e.g., Aarav Sharma", key="hdr_name_up"
-        )
-        _g_up = st.selectbox("Grade", ["Grade 6", "Grade 7", "Grade 8"], key="hdr_grade_up")
+    with _tu:
+        _uu = st.text_input("Student Name", placeholder="e.g., Aarav Sharma", key="hu_up")
         if (
-            st.button("Create Account", type="primary", use_container_width=True, key="hdr_btn_up")
-            and _u_up.strip()
+            st.button("Create Profile", type="primary", use_container_width=True, key="hb_up")
+            and _uu.strip()
         ):
-            _rp = Path("data/student_profiles.json")
-            _rp.parent.mkdir(parents=True, exist_ok=True)
-            _reg = _json.loads(_rp.read_text(encoding="utf-8")) if _rp.is_file() else {}
-            _reg[_u_up.strip()] = f"stu_{_u_up.strip().lower().replace(' ', '_')}"
-            _rp.write_text(_json.dumps(_reg, indent=2), encoding="utf-8")
             s["portal_role"] = "Student"
-            s["portal_user"] = _u_up.strip()
+            s["portal_user"] = _uu.strip()
+            s["active_profile"] = f"{_uu.strip()} (Student)"
+            st.rerun()
             s["active_profile"] = f"{_u_up.strip()} ({_g_up})"
             s["custom_view"] = None
             st.rerun()
