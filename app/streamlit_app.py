@@ -1460,6 +1460,30 @@ def _build_dynamic_canvas_html(state_obj) -> str:
     )
 
 
+def _render_mastery_rings(skills: list[tuple[str, int, str]]) -> None:
+    is_l = s.get("ui_theme") == "Light"
+    bg = "#ffffff" if is_l else "rgba(15,23,42,.58)"
+    fg = "#0f172a" if is_l else "#f8fafc"
+    sub = "#334155" if is_l else "#e2e8f0"
+    cards = []
+    for label, pct, color in skills:
+        off = round(220 * (1 - pct / 100.0), 1)
+        cards.append(
+            f'<div class="bl-anim-card" style="flex:1;min-width:135px;background:{bg};border:1px solid rgba(148,163,184,.28);border-radius:14px;padding:12px 10px;text-align:center">'
+            f'<svg width="84" height="84" viewBox="0 0 84 84" style="display:block;margin:0 auto 6px auto">'
+            f'<circle cx="42" cy="42" r="35" fill="none" stroke="rgba(148,163,184,.22)" stroke-width="7"/>'
+            f'<circle class="bl-ring-prog" cx="42" cy="42" r="35" fill="none" stroke="{color}" stroke-width="7" stroke-linecap="round" stroke-dasharray="220" stroke-dashoffset="{off}" transform="rotate(-90 42 42)"/>'
+            f'<text x="42" y="47" text-anchor="middle" fill="{fg}" font-size="15" font-weight="700">{pct}%</text></svg>'
+            f'<div style="font-size:.78rem;font-weight:600;color:{sub}">{label}</div></div>'
+        )
+    st.markdown(
+        '<div style="display:flex;gap:12px;flex-wrap:wrap;margin:10px 0 16px 0">'
+        + "".join(cards)
+        + "</div>",
+        unsafe_allow_html=True,
+    )
+
+
 _hub_state = _load_hub()
 if _hub_state.get("announcements") and s.get("custom_view") not in (_MENTOR_KEY, _ADMIN_KEY):
     _la = _hub_state["announcements"][0]
