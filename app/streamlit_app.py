@@ -1527,15 +1527,6 @@ if s.get("custom_view") == _ADMIN_KEY:
         navigate(_pick)
 
 
-st.segmented_control(
-    "Desktop Navigation Ribbon",
-    _ribbon_pages,
-    default=_cur_pg,
-    format_func=_ribbon_labels.__getitem__,
-    label_visibility="collapsed",
-    key="desktop_ribbon_nav",
-    on_change=_on_ribbon_change,
-)
 import json as _json
 
 _HUB_PATH = Path("data/classroom_hub.json")
