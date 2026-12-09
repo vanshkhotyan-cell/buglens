@@ -1282,6 +1282,9 @@ def research():
     )
 
 
+_MENTOR_KEY = "Mentor Hub"
+_ADMIN_KEY = "Admin Console"
+_ribbon_labels = {**DESTINATIONS, _MENTOR_KEY: "Mentor Hub", _ADMIN_KEY: "Admin Console"}
 _is_light = s.get("ui_theme") == "Light"
 _CORE_PAGES = [OVERVIEW, TUTOR, EVIDENCE, PRACTICE, PROGRESS]
 _PRO_PAGES = [QUEUE, JUDGE, RESEARCH, _MENTOR_KEY, _ADMIN_KEY]
