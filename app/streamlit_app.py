@@ -154,6 +154,34 @@ def workspace():
     st.caption(
         "AI Tutor · Choose a question, preview your working, then confirm it for live replay."
     )
+    _render_visual_fraction_lab()
+    _tq_list = _load_hub().get("custom_questions") or [
+        {
+            "topic": "Fraction addition",
+            "expression": "3/5 + 1/2",
+            "answer": "11/10",
+            "author": "Prof. Sharma",
+        }
+    ]
+    with st.container(border=True):
+        _c1, _c2, _c3 = st.columns([1.4, 2.2, 1.1])
+        if _c1.button("Load Sample Mistake", key="tutor_quick_demo_btn", use_container_width=True):
+            st.info(
+                "Select Type Your Own Question below -> Expression: 1/2 + 4/3 | Student Step: 5/5"
+            )
+        _lbls = [
+            f"{q['expression']} ({q['topic']} — {q.get('author', 'Mentor')})" for q in _tq_list
+        ]
+        _qi = _c2.selectbox(
+            "Assigned",
+            range(len(_tq_list)),
+            format_func=lambda idx: _lbls[idx],
+            label_visibility="collapsed",
+            key="tutor_tq_sel",
+        )
+        if _c3.button("Load Assigned", key="tutor_load_tq_btn", use_container_width=True):
+            _pq = _tq_list[_qi]
+            st.info(f"Teacher Question ({_pq['topic']}): {_pq['expression']}")
     with st.container(key="question_controls"):
         source = field(
             st.radio,
