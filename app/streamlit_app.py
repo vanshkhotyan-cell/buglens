@@ -1282,47 +1282,18 @@ def research():
     )
 
 
-b_col, r_col, t_col = st.columns([4.6, 1.35, 1.15])
-_role_now = s.get("portal_role", "Student")
-_user_now = s.get("active_profile", "Guest Session")
-b_col.html(
-    f'<div class="ide-topbar"><span class="ide-logo">BugLens</span>'
-    '<span class="ide-pill"><span class="ide-dot"></span>NEURO-SYMBOLIC IDE • &lt;1 MS CPU • ECE 0.0436</span>'
-    f'<span class="role-badge">{_role_now} • {_user_now}</span></div>'
+_is_light = s.get("ui_theme") == "Light"
+_CORE_PAGES = [OVERVIEW, TUTOR, EVIDENCE, PRACTICE, PROGRESS]
+_PRO_PAGES = [QUEUE, JUDGE, RESEARCH, _MENTOR_KEY, _ADMIN_KEY]
+_ribbon_pages = (
+    _CORE_PAGES
+    if s.get("portal_role", "Student") == "Student"
+    else _CORE_PAGES + [_MENTOR_KEY, _ADMIN_KEY]
 )
-if (
-    t_col.radio(
-        "Theme", ["Dark", "Light"], horizontal=True, label_visibility="collapsed", key="ui_theme"
-    )
-    == "Light"
-):
-    st.markdown(
-        "<style>:root{color-scheme:light!important}.stApp,[data-testid=stAppViewContainer],[data-testid=stHeader],[data-testid=stSidebar]{background:#f8fafc!important;color:#0f172a!important}h1,h2,h3,h4,p,label,[data-testid=stWidgetLabel] *,[data-testid=stCaptionContainer] *{color:#0f172a!important}[data-baseweb=select],[data-baseweb=select] > div,[data-baseweb=select] div,[data-baseweb=popover],[role=listbox],[role=option],input,textarea,[data-baseweb=input],[data-baseweb=textarea],[data-testid=stMetric],[data-testid=stExpander],[data-testid=stAlert],[data-testid=stNotification],[role=alert]{background-color:#ffffff!important;color:#0f172a!important;border-color:#cbd5e1!important}[data-baseweb=select] span,[data-baseweb=select] svg,[data-testid=stMetric] *,[data-testid=stExpander] summary *,[data-testid=stAlert] *{color:#0f172a!important}[data-testid=stSegmentedControl],[data-baseweb=button-group]{background:#e2e8f0!important;border:1px solid #94a3b8!important;border-radius:10px!important}[data-testid=stSegmentedControl] button,[data-baseweb=button-group] button{background:transparent!important;color:#0f172a!important}[data-testid=stSegmentedControl] button *,[data-baseweb=button-group] button *{color:#0f172a!important}button[kind=secondary],[data-testid=stBaseButton-secondary]{background-color:#ffffff!important;color:#0f172a!important;border-color:#cbd5e1!important}button[kind=secondary] *,[data-testid=stBaseButton-secondary] *{color:#0f172a!important}button[kind=primary],[data-testid=stBaseButton-primary],[aria-pressed=true],[data-testid=stRadio] label:has(input:checked){background-color:#2563eb!important;color:#ffffff!important;border-color:#1d4ed8!important}button[kind=primary] *,[data-testid=stBaseButton-primary] *,[aria-pressed=true] *,[data-testid=stRadio] label:has(input:checked) *{color:#ffffff!important}</style>",
-        unsafe_allow_html=True,
-    )
-st.markdown(
-    "<style>#MainMenu,header[data-testid=stHeader],[data-testid=stToolbar],[data-testid=stDecoration],footer{display:none!important}.block-container{padding-top:1rem!important;padding-bottom:2rem!important;max-width:1280px!important}.ide-topbar{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.ide-logo{font-size:1.38rem;font-weight:800;letter-spacing:-0.02em;background:linear-gradient(135deg,#38bdf8 0%,#818cf8 55%,#34d399 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent}.ide-pill{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:999px;font-size:0.72rem;font-weight:600;letter-spacing:0.03em;background:rgba(15,23,42,0.85);border:1px solid rgba(56,189,248,0.32);color:#bae6fd}.role-badge{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:999px;font-size:0.72rem;font-weight:700;background:rgba(37,99,235,0.22);border:1px solid rgba(96,165,250,0.45);color:#93c5fd}.ide-dot{width:7px;height:7px;border-radius:50%;background:#10b981;box-shadow:0 0 8px #10b981}div[class*=st-key-math_canvas]{background:radial-gradient(circle at top right,rgba(56,189,248,0.12),transparent 55%),linear-gradient(180deg,rgba(15,23,42,0.94),rgba(9,14,28,0.98))!important;border:1px solid rgba(56,189,248,0.32)!important;border-radius:16px!important;padding:1.15rem 1.35rem!important;box-shadow:0 16px 36px -12px rgba(2,6,23,0.85)!important}div[class*=st-key-response_card],[data-testid=stVerticalBlockBorderWrapper]{background:rgba(15,23,42,0.72)!important;backdrop-filter:blur(12px)!important;border:1px solid rgba(148,163,184,0.22)!important;border-radius:16px!important;box-shadow:0 12px 30px -10px rgba(2,6,23,0.75)!important}[data-testid=stMetric]{background:linear-gradient(145deg,rgba(15,23,42,0.9),rgba(30,41,59,0.65))!important;border:1px solid rgba(56,189,248,0.24)!important;border-radius:14px!important;padding:14px 16px!important}button[kind=primary],[data-testid=stBaseButton-primary]{background:linear-gradient(135deg,#2563eb 0%,#0284c7 100%)!important;border:1px solid rgba(125,211,252,0.45)!important;border-radius:10px!important;font-weight:600!important}.hub-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:10px 0 16px 0}.hub-card{background:rgba(15,23,42,0.86);border:1px solid rgba(56,189,248,0.24);border-radius:14px;padding:14px 16px}@media (max-width: 768px){.block-container{padding-left:0.65rem!important;padding-right:0.65rem!important}[data-testid=stHorizontalBlock]{flex-direction:column!important}[data-testid=stColumn]{width:100%!important;flex:1 1 100%!important;min-width:100%!important}.hub-grid{grid-template-columns:1fr!important}button,[data-baseweb=select]>div,input,textarea{min-height:44px!important}[data-testid=stSegmentedControl],[data-baseweb=button-group]{overflow-x:auto!important;flex-wrap:nowrap!important}}</style>",
-    unsafe_allow_html=True,
-)
-_MENTOR_KEY = "Mentor Hub"
-_ADMIN_KEY = "Admin Console"
-_ribbon_labels = {**DESTINATIONS, _MENTOR_KEY: "Mentor Hub", _ADMIN_KEY: "Admin Console"}
-_ribbon_pages = [
-    OVERVIEW,
-    TUTOR,
-    EVIDENCE,
-    PRACTICE,
-    PROGRESS,
-    QUEUE,
-    JUDGE,
-    RESEARCH,
-    _MENTOR_KEY,
-    _ADMIN_KEY,
-]
 _cur_pg = (
     s.get("custom_view")
-    if s.get("custom_view") in (_MENTOR_KEY, _ADMIN_KEY)
-    else (s.get("page") if s.get("page") in _ribbon_pages else TUTOR)
+    if s.get("custom_view") in _ribbon_pages
+    else (s.get("page") if s.get("page") in _ribbon_pages else OVERVIEW)
 )
 
 
@@ -1335,8 +1306,85 @@ def _on_ribbon_change():
         navigate(_pick)
 
 
+b_col, m_col, a_col, t_col = st.columns([4.1, 1.25, 1.45, 1.15])
+with m_col.popover("More Views", use_container_width=True):
+    st.caption("Diagnostics, Research & Portals")
+    for _vp in _PRO_PAGES:
+        if st.button(_ribbon_labels[_vp], key=f"more_nav_{_vp}", use_container_width=True):
+            if _vp in (_MENTOR_KEY, _ADMIN_KEY):
+                s["custom_view"] = _vp
+            else:
+                s["custom_view"] = None
+                navigate(_vp)
+            st.rerun()
+with a_col.popover(f"Sign In / Up", use_container_width=True):
+    _t_in, _t_up = st.tabs(["Sign In", "Sign Up"])
+    with _t_in:
+        _r_in = st.selectbox("Role", ["Student", "Mentor / Teacher", "Admin"], key="hdr_role_in")
+        _u_in = st.text_input(
+            "Name or Roll ID",
+            value=s.get("portal_user", ""),
+            placeholder="e.g., Vansh",
+            key="hdr_user_in",
+        )
+        _p_in = st.text_input(
+            "Passcode (Mentor/Admin)",
+            type="password",
+            placeholder="buglens-mentor / buglens-admin",
+            key="hdr_pass_in",
+        )
+        if st.button("Enter Workspace", type="primary", use_container_width=True, key="hdr_btn_in"):
+            _cu = (_u_in or "").strip() or "Vansh"
+            if _r_in == "Mentor / Teacher" and _p_in not in ("", "buglens-mentor", "mentor123"):
+                st.warning("Passcode: buglens-mentor")
+            elif _r_in == "Admin" and _p_in not in ("", "buglens-admin", "admin123"):
+                st.warning("Passcode: buglens-admin")
+            else:
+                s["portal_role"] = _r_in
+                s["portal_user"] = _cu
+                s["active_profile"] = f"{_cu} ({_r_in})"
+                s["custom_view"] = (
+                    "Mentor Hub"
+                    if _r_in == "Mentor / Teacher"
+                    else ("Admin Console" if _r_in == "Admin" else None)
+                )
+                st.rerun()
+    with _t_up:
+        _u_up = st.text_input(
+            "Student Full Name", placeholder="e.g., Aarav Sharma", key="hdr_name_up"
+        )
+        _g_up = st.selectbox("Grade", ["Grade 6", "Grade 7", "Grade 8"], key="hdr_grade_up")
+        if (
+            st.button("Create Account", type="primary", use_container_width=True, key="hdr_btn_up")
+            and _u_up.strip()
+        ):
+            _rp = Path("data/student_profiles.json")
+            _rp.parent.mkdir(parents=True, exist_ok=True)
+            _reg = _json.loads(_rp.read_text(encoding="utf-8")) if _rp.is_file() else {}
+            _reg[_u_up.strip()] = f"stu_{_u_up.strip().lower().replace(' ', '_')}"
+            _rp.write_text(_json.dumps(_reg, indent=2), encoding="utf-8")
+            s["portal_role"] = "Student"
+            s["portal_user"] = _u_up.strip()
+            s["active_profile"] = f"{_u_up.strip()} ({_g_up})"
+            s["custom_view"] = None
+            st.rerun()
+if (
+    t_col.radio(
+        "Theme", ["Dark", "Light"], horizontal=True, label_visibility="collapsed", key="ui_theme"
+    )
+    == "Light"
+):
+    st.markdown(
+        "<style>html,body,[data-testid=stAppViewContainer],[data-testid=stHeader]{background:#f8fafc!important;color:#0f172a!important}[data-baseweb=button-group],[data-testid=stSegmentedControl]{background:#e2e8f0!important;border-radius:12px!important;padding:3px!important}[data-baseweb=button-group] button,[data-testid=stSegmentedControl] button{background:transparent!important;color:#1e293b!important;font-weight:600!important}[data-baseweb=button-group] button[aria-checked=true],[data-testid=stSegmentedControl] button[aria-checked=true]{background:#ffffff!important;color:#0f172a!important;box-shadow:0 1px 4px rgba(15,23,42,.15)!important}[data-testid=stPopover] button{background:#ffffff!important;color:#0f172a!important;border:1px solid #cbd5e1!important}</style>",
+        unsafe_allow_html=True,
+    )
+with b_col:
+    st.markdown(
+        f'<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><span style="font-size:1.55rem;font-weight:800">BugLens</span><span style="font-size:.72rem;padding:3px 10px;border-radius:999px;background:rgba(56,189,248,.14);border:1px solid rgba(56,189,248,.35);color:#0284c7;font-weight:700">NEURO-SYMBOLIC IDE</span><span style="font-size:.74rem;padding:3px 10px;border-radius:999px;background:rgba(16,185,129,.14);border:1px solid rgba(16,185,129,.35);color:#059669;font-weight:700">{s.get("active_profile", "Guest Student")}</span></div>',
+        unsafe_allow_html=True,
+    )
 st.segmented_control(
-    "Desktop Navigation Ribbon",
+    "Menu",
     _ribbon_pages,
     default=_cur_pg,
     format_func=_ribbon_labels.__getitem__,
@@ -1344,105 +1392,14 @@ st.segmented_control(
     key="desktop_ribbon_nav",
     on_change=_on_ribbon_change,
 )
-import json as _json
-
-_HUB_PATH = Path("data/classroom_hub.json")
-
-
-def _load_hub() -> dict:
-    if _HUB_PATH.is_file():
-        try:
-            return _json.loads(_HUB_PATH.read_text(encoding="utf-8"))
-        except Exception:
-            pass
-    return {
-        "announcements": [
-            {
-                "title": "Welcome to BugLens Class!",
-                "body": "Try Fraction Addition first and check Reasoning Review if you get stuck.",
-                "author": "Prof. Sharma",
-            }
-        ],
-        "custom_questions": [],
-    }
-
-
-def _save_hub(data: dict) -> None:
-    _HUB_PATH.parent.mkdir(parents=True, exist_ok=True)
-    _HUB_PATH.write_text(_json.dumps(data, indent=2), encoding="utf-8")
-
-
-st.markdown(
-    "<style>@keyframes blBarGrow{from{transform:scaleX(0)}to{transform:scaleX(1)}}@keyframes blRingDraw{from{stroke-dashoffset:220}}@keyframes blNodeStep{0%,100%{border-color:rgba(96,165,250,.35);transform:translateY(0)}50%{border-color:#38bdf8;transform:translateY(-2px)}}.bl-anim-card{transition:transform .22s ease,box-shadow .22s ease,border-color .22s ease}.bl-anim-card:hover{transform:translateY(-3px);box-shadow:0 12px 28px rgba(15,23,42,.38);border-color:rgba(96,165,250,.65)!important}.bl-bar-fill{transform-origin:left center;animation:blBarGrow .85s cubic-bezier(.22,1,.36,1) forwards}.bl-trace-node{animation:blNodeStep 2.6s ease-in-out infinite}.bl-ring-prog{animation:blRingDraw 1.1s ease-out forwards}</style>",
-    unsafe_allow_html=True,
-)
-
-
-def _render_mastery_rings(skills: list[tuple[str, int, str]]) -> None:
-    cards = []
-    for label, pct, color in skills:
-        off = round(220 * (1 - pct / 100.0), 1)
-        cards.append(
-            f'<div class="bl-anim-card" style="flex:1;min-width:135px;background:rgba(15,23,42,.58);border:1px solid rgba(148,163,184,.22);border-radius:14px;padding:12px 10px;text-align:center"><svg width="84" height="84" viewBox="0 0 84 84" style="display:block;margin:0 auto 6px auto"><circle cx="42" cy="42" r="35" fill="none" stroke="rgba(148,163,184,.18)" stroke-width="7"/><circle class="bl-ring-prog" cx="42" cy="42" r="35" fill="none" stroke="{color}" stroke-width="7" stroke-linecap="round" stroke-dasharray="220" stroke-dashoffset="{off}" transform="rotate(-90 42 42)"/><text x="42" y="47" text-anchor="middle" fill="#f8fafc" font-size="15" font-weight="700">{pct}%</text></svg><div style="font-size:.78rem;font-weight:600;color:#e2e8f0">{label}</div></div>'
-        )
-    st.markdown(
-        '<div style="display:flex;gap:12px;flex-wrap:wrap;margin:10px 0 16px 0">'
-        + "".join(cards)
-        + "</div>",
-        unsafe_allow_html=True,
-    )
-
-
-def _render_visual_fraction_lab() -> None:
-    st.markdown(
-        '<div class="bl-anim-card" style="background:linear-gradient(135deg,rgba(15,23,42,.82),rgba(30,41,59,.72));border:1px solid rgba(96,165,250,.35);border-radius:16px;padding:16px 18px;margin:10px 0 14px 0"><div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px"><span style="font-weight:700;font-size:.95rem;color:#f8fafc">Visual Step Comparator &bull; Live Neuro-Symbolic Trace</span><span style="font-size:.75rem;color:#7dd3fc;background:rgba(14,165,233,.16);padding:3px 10px;border-radius:999px">Animated Intuition Mode</span></div><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px;margin-bottom:12px"><div style="background:rgba(127,29,29,.26);border:1px solid rgba(248,113,113,.45);border-radius:12px;padding:10px 12px"><div style="font-size:.78rem;color:#fca5a5;font-weight:700;margin-bottom:6px">Faulty Step: (1+4)/(2+3) = 5/5 = 1</div><svg width="100%" height="26" viewBox="0 0 240 26"><rect x="0" y="3" width="240" height="20" rx="6" fill="rgba(248,113,113,.18)"/><rect class="bl-bar-fill" x="0" y="3" width="131" height="20" rx="6" fill="#ef4444"/><text x="120" y="17" text-anchor="middle" fill="#fff" font-size="11" font-weight="700">1.00 (Under-estimates 1.83)</text></svg></div><div style="background:rgba(6,78,59,.28);border:1px solid rgba(52,211,153,.45);border-radius:12px;padding:10px 12px"><div style="font-size:.78rem;color:#6ee7b7;font-weight:700;margin-bottom:6px">Common Sixths: 3/6 + 8/6 = 11/6 (1.83)</div><svg width="100%" height="26" viewBox="0 0 240 26"><rect x="0" y="3" width="240" height="20" rx="6" fill="rgba(52,211,153,.18)"/><rect class="bl-bar-fill" x="0" y="3" width="65" height="20" rx="6" fill="#10b981"/><rect class="bl-bar-fill" x="67" y="3" width="173" height="20" rx="6" fill="#34d399"/><text x="120" y="17" text-anchor="middle" fill="#022c22" font-size="11" font-weight="800">3/6 + 8/6 = 11/6</text></svg></div></div><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;text-align:center;font-size:.76rem"><div class="bl-trace-node" style="animation-delay:0s;background:rgba(30,41,59,.85);border:1px solid rgba(96,165,250,.4);border-radius:10px;padding:7px"><b style="color:#93c5fd">1. Student Step</b><br><span style="color:#cbd5e1">AST Parsed</span></div><div class="bl-trace-node" style="animation-delay:.4s;background:rgba(30,41,59,.85);border:1px solid rgba(96,165,250,.4);border-radius:10px;padding:7px"><b style="color:#93c5fd">2. SymPy Check</b><br><span style="color:#cbd5e1">1 != 11/6</span></div><div class="bl-trace-node" style="animation-delay:.8s;background:rgba(30,41,59,.85);border:1px solid rgba(96,165,250,.4);border-radius:10px;padding:7px"><b style="color:#fbbf24">3. Bug Rule</b><br><span style="color:#cbd5e1">Add-Num-Denom</span></div><div class="bl-trace-node" style="animation-delay:1.2s;background:rgba(30,41,59,.85);border:1px solid rgba(96,165,250,.4);border-radius:10px;padding:7px"><b style="color:#34d399">4. BKT Update</b><br><span style="color:#cbd5e1">Practice Queued</span></div></div></div>',
-        unsafe_allow_html=True,
-    )
-
-
-def _build_dynamic_canvas_html(state_obj) -> str:
-    import math as _m, re as _re
-
-    expr = "1/2 + 4/3"
-    for k, v in dict(state_obj).items():
-        if isinstance(v, str) and _re.fullmatch(r"\s*\d+\s*/\s*\d+\s*\+\s*\d+\s*/\s*\d+\s*", v):
-            if any(t in k.lower() for t in ("expr", "question", "item", "prompt", "custom")):
-                expr = v.strip()
-                break
-    m = _re.fullmatch(r"\s*(\d+)\s*/\s*(\d+)\s*\+\s*(\d+)\s*/\s*(\d+)\s*", expr)
-    a, b, c, d = (
-        (int(m.group(1)), int(m.group(2)), int(m.group(3)), int(m.group(4))) if m else (1, 2, 4, 3)
-    )
-    lcd = _m.lcm(b, d)
-    n1, n2 = a * (lcd // b), c * (lcd // d)
-    tot, tn, td = n1 + n2, a + c, b + d
-    s1 = f'<div class="tile" onclick="setStep(1)">{a}<hr style="margin:2px 0;border-color:#475569">{b}</div><div class="tile" onclick="setStep(1)" style="color:#38bdf8">+</div><div class="tile" onclick="setStep(1)">{c}<hr style="margin:2px 0;border-color:#475569">{d}</div>'
-    s2 = f'<div class="tile" onclick="setStep(2)" style="border-color:#34d399">{n1}<hr style="margin:2px 0;border-color:#475569">{lcd}</div><div class="tile" onclick="setStep(2)" style="color:#34d399;border-color:#34d399">+</div><div class="tile" onclick="setStep(2)" style="border-color:#34d399">{n2}<hr style="margin:2px 0;border-color:#475569">{lcd}</div>'
-    s3 = f'<div class="tile" style="border-color:#10b981;box-shadow:0 0 16px rgba(16,185,129,.25);color:#6ee7b7">{tot}<hr style="margin:2px 0;border-color:#059669">{lcd}</div>'
-    trap = f'<div class="tile" style="border-color:#f87171;color:#fca5a5">{a} + {c}<hr style="margin:2px 0;border-color:#7f1d1d">{b} + {d}</div><span style="color:#f87171;font-weight:800">=</span><div class="tile" style="border-color:#f87171;color:#fecaca">{tn}/{td} &ne; {tot}/{lcd}</div>'
-    return (
-        '<div style="font-family:Inter,system-ui,sans-serif;background:#090e1a radial-gradient(rgba(148,163,184,.16) 1px,transparent 1px);background-size:16px 16px;border:1px solid rgba(148,163,184,.2);border-radius:14px;padding:12px 16px;color:#f8fafc">'
-        f'<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><span style="font-size:12px;font-weight:700;letter-spacing:.04em;color:#94a3b8;text-transform:uppercase">Live Tactile Canvas &bull; {a}/{b} + {c}/{d}</span><span id="badge" style="font-size:11px;padding:2px 10px;border-radius:999px;background:rgba(56,189,248,.12);border:1px solid rgba(56,189,248,.35);color:#7dd3fc">Step 1 of 3</span></div>'
-        '<div id="stage" style="display:flex;align-items:center;justify-content:center;gap:14px;min-height:68px;margin-bottom:10px"></div>'
-        '<div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;border-top:1px solid rgba(148,163,184,.14);padding-top:8px"><div style="display:flex;gap:6px;flex-wrap:wrap">'
-        f'<button onclick="setStep(0)" style="background:rgba(30,41,59,.9);color:#e2e8f0;border:1px solid rgba(148,163,184,.3);border-radius:999px;padding:4px 11px;font-size:11px;cursor:pointer">{a}/{b} + {c}/{d}</button>'
-        f'<button onclick="setStep(1)" style="background:rgba(30,41,59,.9);color:#7dd3fc;border:1px solid rgba(56,189,248,.35);border-radius:999px;padding:4px 11px;font-size:11px;cursor:pointer">{n1}/{lcd} + {n2}/{lcd}</button>'
-        f'<button onclick="setStep(2)" style="background:rgba(6,78,59,.55);color:#6ee7b7;border:1px solid rgba(52,211,153,.4);border-radius:999px;padding:4px 11px;font-size:11px;cursor:pointer">{tot}/{lcd}</button>'
-        f'<button onclick="triggerTrap()" style="background:rgba(127,29,29,.45);color:#fca5a5;border:1px solid rgba(248,113,113,.38);border-radius:999px;padding:4px 11px;font-size:11px;cursor:pointer">Test Trap ({tn}/{td})</button>'
-        '</div><div style="display:flex;align-items:center;gap:8px;flex:1;min-width:180px;justify-content:flex-end"><input id="scrub" type="range" min="0" max="2" value="0" oninput="setStep(Number(this.value))" style="width:90px;accent-color:#38bdf8;cursor:pointer"><span id="msg" style="font-size:11px;color:#94a3b8">Tap + to match denominators</span></div></div></div>'
-        "<style>.tile{cursor:pointer;background:rgba(15,23,42,.88);border:1px solid rgba(56,189,248,.4);padding:6px 14px;border-radius:10px;text-align:center;font-weight:700;font-size:16px;transition:transform .16s,border-color .16s}.tile:hover{transform:translateY(-2px) scale(1.04);border-color:#38bdf8}@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}.shake{animation:shake .3s ease}</style>"
-        f"<script>const steps=[{{h:{s1!r},m:'Tap + to convert into common {lcd}ths',b:'Step 1 of 3'}},{{h:{s2!r},m:'Tap + to combine numerators over {lcd}',b:'Step 2 of 3'}},{{h:{s3!r},m:'Verified: {n1}/{lcd} + {n2}/{lcd} = {tot}/{lcd}',b:'Solved'}}];"
-        f"function setStep(i){{document.getElementById('scrub').value=i;const s=document.getElementById('stage');s.classList.remove('shake');s.innerHTML=steps[i].h;document.getElementById('msg').textContent=steps[i].m;document.getElementById('badge').textContent=steps[i].b;}}"
-        f"function triggerTrap(){{const s=document.getElementById('stage');s.classList.remove('shake');void s.offsetWidth;s.classList.add('shake');s.innerHTML={trap!r};document.getElementById('msg').textContent='Bug Caught (Add-Num-Denom): {tn}/{td} != {tot}/{lcd}';document.getElementById('badge').textContent='Bug Caught';}}setStep(0);</script>"
-    )
-
-
-_hub_state = _load_hub()
 _hub_state = _load_hub()
 if _hub_state.get("announcements") and s.get("custom_view") not in (_MENTOR_KEY, _ADMIN_KEY):
     _la = _hub_state["announcements"][0]
+    _b_bg = "#eff6ff" if s.get("ui_theme") == "Light" else "rgba(30,58,138,0.28)"
+    _b_fg = "#1e3a8a" if s.get("ui_theme") == "Light" else "#dbeafe"
+    _b_sub = "#2563eb" if s.get("ui_theme") == "Light" else "#93c5fd"
     st.markdown(
-        f'<div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;background:rgba(30,58,138,0.28);border:1px solid rgba(96,165,250,0.42);border-radius:12px;padding:8px 14px;margin:4px 0 10px 0;font-size:0.82rem;color:#dbeafe"><span>📢 <b>{_la.get("title", "Class Notice")}:</b> {_la.get("body", "")}</span><span style="font-size:0.74rem;color:#93c5fd">Posted by {_la.get("author", "Mentor")}</span></div>',
+        f'<div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;background:{_b_bg};border:1px solid rgba(59,130,246,0.45);border-radius:12px;padding:8px 14px;margin:4px 0 10px 0;font-size:0.84rem;color:{_b_fg}"><span>📢 <b>{_la.get("title", "Class Notice")}:</b> {_la.get("body", "")}</span><span style="font-size:0.75rem;color:{_b_sub};font-weight:600">Posted by {_la.get("author", "Mentor")}</span></div>',
         unsafe_allow_html=True,
     )
 if s.get("custom_view") == _MENTOR_KEY:
