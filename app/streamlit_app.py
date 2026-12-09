@@ -1423,6 +1423,43 @@ def _save_hub(data: dict) -> None:
     _HUB_PATH.write_text(_json.dumps(data, indent=2), encoding="utf-8")
 
 
+def _build_dynamic_canvas_html(state_obj) -> str:
+    import math as _m, re as _re
+
+    expr = "1/2 + 4/3"
+    for k, v in dict(state_obj).items():
+        if isinstance(v, str) and _re.fullmatch(r"\s*\d+\s*/\s*\d+\s*\+\s*\d+\s*/\s*\d+\s*", v):
+            if any(t in k.lower() for t in ("expr", "question", "item", "prompt", "custom")):
+                expr = v.strip()
+                break
+    m = _re.fullmatch(r"\s*(\d+)\s*/\s*(\d+)\s*\+\s*(\d+)\s*/\s*(\d+)\s*", expr)
+    a, b, c, d = (
+        (int(m.group(1)), int(m.group(2)), int(m.group(3)), int(m.group(4))) if m else (1, 2, 4, 3)
+    )
+    lcd = _m.lcm(b, d)
+    n1, n2 = a * (lcd // b), c * (lcd // d)
+    tot, tn, td = n1 + n2, a + c, b + d
+    s1 = f'<div class="tile" onclick="setStep(1)">{a}<hr style="margin:2px 0;border-color:#475569">{b}</div><div class="tile" onclick="setStep(1)" style="color:#38bdf8">+</div><div class="tile" onclick="setStep(1)">{c}<hr style="margin:2px 0;border-color:#475569">{d}</div>'
+    s2 = f'<div class="tile" onclick="setStep(2)" style="border-color:#34d399">{n1}<hr style="margin:2px 0;border-color:#475569">{lcd}</div><div class="tile" onclick="setStep(2)" style="color:#34d399;border-color:#34d399">+</div><div class="tile" onclick="setStep(2)" style="border-color:#34d399">{n2}<hr style="margin:2px 0;border-color:#475569">{lcd}</div>'
+    s3 = f'<div class="tile" style="border-color:#10b981;box-shadow:0 0 16px rgba(16,185,129,.25);color:#6ee7b7">{tot}<hr style="margin:2px 0;border-color:#059669">{lcd}</div>'
+    trap = f'<div class="tile" style="border-color:#f87171;color:#fca5a5">{a} + {c}<hr style="margin:2px 0;border-color:#7f1d1d">{b} + {d}</div><span style="color:#f87171;font-weight:800">=</span><div class="tile" style="border-color:#f87171;color:#fecaca">{tn}/{td} &ne; {tot}/{lcd}</div>'
+    return (
+        '<div style="font-family:Inter,system-ui,sans-serif;background:#090e1a radial-gradient(rgba(148,163,184,.16) 1px,transparent 1px);background-size:16px 16px;border:1px solid rgba(148,163,184,.2);border-radius:14px;padding:12px 16px;color:#f8fafc">'
+        f'<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><span style="font-size:12px;font-weight:700;letter-spacing:.04em;color:#94a3b8;text-transform:uppercase">Live Tactile Canvas &bull; {a}/{b} + {c}/{d}</span><span id="badge" style="font-size:11px;padding:2px 10px;border-radius:999px;background:rgba(56,189,248,.12);border:1px solid rgba(56,189,248,.35);color:#7dd3fc">Step 1 of 3</span></div>'
+        '<div id="stage" style="display:flex;align-items:center;justify-content:center;gap:14px;min-height:68px;margin-bottom:10px"></div>'
+        '<div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;border-top:1px solid rgba(148,163,184,.14);padding-top:8px"><div style="display:flex;gap:6px;flex-wrap:wrap">'
+        f'<button onclick="setStep(0)" style="background:rgba(30,41,59,.9);color:#e2e8f0;border:1px solid rgba(148,163,184,.3);border-radius:999px;padding:4px 11px;font-size:11px;cursor:pointer">{a}/{b} + {c}/{d}</button>'
+        f'<button onclick="setStep(1)" style="background:rgba(30,41,59,.9);color:#7dd3fc;border:1px solid rgba(56,189,248,.35);border-radius:999px;padding:4px 11px;font-size:11px;cursor:pointer">{n1}/{lcd} + {n2}/{lcd}</button>'
+        f'<button onclick="setStep(2)" style="background:rgba(6,78,59,.55);color:#6ee7b7;border:1px solid rgba(52,211,153,.4);border-radius:999px;padding:4px 11px;font-size:11px;cursor:pointer">{tot}/{lcd}</button>'
+        f'<button onclick="triggerTrap()" style="background:rgba(127,29,29,.45);color:#fca5a5;border:1px solid rgba(248,113,113,.38);border-radius:999px;padding:4px 11px;font-size:11px;cursor:pointer">Test Trap ({tn}/{td})</button>'
+        '</div><div style="display:flex;align-items:center;gap:8px;flex:1;min-width:180px;justify-content:flex-end"><input id="scrub" type="range" min="0" max="2" value="0" oninput="setStep(Number(this.value))" style="width:90px;accent-color:#38bdf8;cursor:pointer"><span id="msg" style="font-size:11px;color:#94a3b8">Tap + to match denominators</span></div></div></div>'
+        "<style>.tile{cursor:pointer;background:rgba(15,23,42,.88);border:1px solid rgba(56,189,248,.4);padding:6px 14px;border-radius:10px;text-align:center;font-weight:700;font-size:16px;transition:transform .16s,border-color .16s}.tile:hover{transform:translateY(-2px) scale(1.04);border-color:#38bdf8}@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}.shake{animation:shake .3s ease}</style>"
+        f"<script>const steps=[{{h:{s1!r},m:'Tap + to convert into common {lcd}ths',b:'Step 1 of 3'}},{{h:{s2!r},m:'Tap + to combine numerators over {lcd}',b:'Step 2 of 3'}},{{h:{s3!r},m:'Verified: {n1}/{lcd} + {n2}/{lcd} = {tot}/{lcd}',b:'Solved'}}];"
+        f"function setStep(i){{document.getElementById('scrub').value=i;const s=document.getElementById('stage');s.classList.remove('shake');s.innerHTML=steps[i].h;document.getElementById('msg').textContent=steps[i].m;document.getElementById('badge').textContent=steps[i].b;}}"
+        f"function triggerTrap(){{const s=document.getElementById('stage');s.classList.remove('shake');void s.offsetWidth;s.classList.add('shake');s.innerHTML={trap!r};document.getElementById('msg').textContent='Bug Caught (Add-Num-Denom): {tn}/{td} != {tot}/{lcd}';document.getElementById('badge').textContent='Bug Caught';}}setStep(0);</script>"
+    )
+
+
 _hub_state = _load_hub()
 if _hub_state.get("announcements") and s.get("custom_view") not in (_MENTOR_KEY, _ADMIN_KEY):
     _la = _hub_state["announcements"][0]
