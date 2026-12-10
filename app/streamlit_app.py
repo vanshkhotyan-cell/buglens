@@ -1554,7 +1554,7 @@ def _load_hub() -> dict:
     return {
         "announcements": [
             {
-                "title": "Welcome to BugLens Class!",
+                "title": "Welcome to BugLens Class",
                 "body": "Try Fraction Addition first and check Reasoning Review if you get stuck.",
                 "author": "Prof. Sharma",
             }
@@ -1630,15 +1630,23 @@ def _render_mastery_rings(skills: list[tuple[str, int, str]]) -> None:
 
 
 _hub_state = _load_hub()
-if _hub_state.get("announcements") and s.get("custom_view") not in (_MENTOR_KEY, _ADMIN_KEY):
+_is_overview = (s.get("page", OVERVIEW) == OVERVIEW) and not s.get("custom_view")
+if _is_overview and _hub_state.get("announcements"):
     _la = _hub_state["announcements"][0]
-    _b_bg = "#eff6ff" if s.get("ui_theme") == "Light" else "rgba(30,58,138,0.28)"
-    _b_fg = "#1e3a8a" if s.get("ui_theme") == "Light" else "#dbeafe"
-    _b_sub = "#2563eb" if s.get("ui_theme") == "Light" else "#93c5fd"
-    st.markdown(
-        f'<div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;background:{_b_bg};border:1px solid rgba(59,130,246,0.45);border-radius:12px;padding:8px 14px;margin:4px 0 10px 0;font-size:0.84rem;color:{_b_fg}"><span>📢 <b>{_la.get("title", "Class Notice")}:</b> {_la.get("body", "")}</span><span style="font-size:0.75rem;color:{_b_sub};font-weight:600">Posted by {_la.get("author", "Mentor")}</span></div>',
-        unsafe_allow_html=True,
-    )
+    _title = str(_la.get("title", "Class Notice")).rstrip("!:")
+    _dismissed = s.setdefault("dismissed_announcements", set())
+    if _title not in _dismissed:
+        _b_bg = "#eff6ff" if s.get("ui_theme") == "Light" else "rgba(30,58,138,0.28)"
+        _b_fg = "#1e3a8a" if s.get("ui_theme") == "Light" else "#dbeafe"
+        _b_sub = "#2563eb" if s.get("ui_theme") == "Light" else "#93c5fd"
+        _c_msg, _c_x = st.columns([14, 1])
+        _c_msg.markdown(
+            f'<div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;background:{_b_bg};border:1px solid rgba(59,130,246,0.45);border-radius:10px;padding:8px 14px;font-size:0.84rem;color:{_b_fg}"><span><b>{_title}:</b> {_la.get("body", "")}</span><span style="font-size:0.75rem;color:{_b_sub};font-weight:600">Posted by {_la.get("author", "Mentor")}</span></div>',
+            unsafe_allow_html=True,
+        )
+        if _c_x.button("✕", key=f"dismiss_ann_{_title}", help="Dismiss announcement"):
+            _dismissed.add(_title)
+            st.rerun()
 if s.get("custom_view") == _MENTOR_KEY:
     if s.get("portal_role") not in ("Mentor / Teacher", "Admin"):
         st.error("Access Restricted: Switch to Mentor / Teacher or Admin via Account & Role.")
@@ -1786,7 +1794,7 @@ def _load_hub() -> dict:
     return {
         "announcements": [
             {
-                "title": "Welcome to BugLens Class!",
+                "title": "Welcome to BugLens Class",
                 "body": "Try Fraction Addition first and check Reasoning Review if you get stuck.",
                 "author": "Prof. Sharma",
             }
