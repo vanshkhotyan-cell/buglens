@@ -966,19 +966,37 @@ def overview():
           <div style="background:rgba(127,29,29,0.45);border:1px solid rgba(248,113,113,0.5);border-radius:12px;padding:10px"><div style="font-size:0.68rem;color:#fca5a5;font-weight:700">YOUR STEP</div><div style="font-size:0.95rem;font-weight:800;color:#fff;margin:3px 0">(1+4)/(2+3) = 5/5 = 1</div><div style="font-size:0.72rem;color:#fecaca">Added tops &amp; bottoms!</div></div>
           <div style="background:rgba(6,78,59,0.48);border:1px solid rgba(52,211,153,0.5);border-radius:12px;padding:10px"><div style="font-size:0.68rem;color:#6ee7b7;font-weight:700">SMART HINT</div><div style="font-size:0.95rem;font-weight:800;color:#fff;margin:3px 0">3/6 + 8/6 = 11/6</div><div style="font-size:0.72rem;color:#a7f3d0">Match bottoms first!</div></div>
         </div>
-        <div style="background:rgba(16,185,129,0.16);border:1px solid rgba(52,211,153,0.4);border-radius:12px;padding:9px 12px;font-size:0.8rem;color:#ecfdf5"><b>&#10003; Rule Unlocked &amp; Mastery Level Up!</b><br><span style="color:#a7f3d0;font-size:0.74rem">2 quick practice questions ready to lock in your skill</span></div>
+        <div style="background:rgba(16,185,129,0.16);border:1px solid rgba(52,211,153,0.4);border-radius:12px;padding:9px 12px;font-size:0.8rem;color:#ecfdf5"><b>&#9432; Worked Diagnostic Example (Sample Neuro-Symbolic Trace)</b><br><span style="color:#a7f3d0;font-size:0.74rem">Your personal mastery rings below reflect your real session &amp; profile BKT beliefs.</span></div>
       </div>
     </div>
     """,
         unsafe_allow_html=True,
     )
+    _ov_db, _ov_lrn, _ = active_memory()
+    _ov_act = _ov_db.prior(_ov_lrn).active
     _render_mastery_rings(
         [
-            ("Fractions", 82, "#38bdf8"),
-            ("Brackets & Minus", 74, "#818cf8"),
-            ("Order of Ops", 91, "#34d399"),
-            ("Powers & Squares", 68, "#fbbf24"),
-            ("Solving Equations", 79, "#f472b6"),
+            ("Fractions", round((1.0 - _ov_act.get("fraction_add", 0.5)) * 100), "#38bdf8"),
+            (
+                "Brackets & Minus",
+                round((1.0 - _ov_act.get("unary_minus_distrib", 0.5)) * 100),
+                "#818cf8",
+            ),
+            (
+                "Order of Ops",
+                round((1.0 - _ov_act.get("operator_precedence", 0.5)) * 100),
+                "#34d399",
+            ),
+            (
+                "Powers & Squares",
+                round((1.0 - _ov_act.get("binomial_expand", 0.5)) * 100),
+                "#fbbf24",
+            ),
+            (
+                "Solving Equations",
+                round((1.0 - _ov_act.get("transposition_sign", 0.5)) * 100),
+                "#f472b6",
+            ),
         ]
     )
     db = store()
