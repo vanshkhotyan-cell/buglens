@@ -293,32 +293,49 @@ def workspace():
             st.rerun()
         if "submission" in s:
             st.success("Attempt confirmed for this session.")
+            _reps = s.get("replay_outputs") or []
             _diag = s.get("diagnosis") or (
-                diagnose(s.replay_outputs, s.get("probe_bank", ())).decision
-                if "replay_outputs" in s
-                else None
+                diagnose(_reps, s.get("probe_bank", ())).decision if _reps else None
             )
-            _les = build_lesson(s.submission["question"], _diag) if _diag else None
+            _les = _resolve_lesson(s.submission["question"], _diag, _reps)
             c_bug, c_sol = st.columns(2)
             with c_bug.container(border=True):
-                st.markdown("#### Diagnosed Misconception")
+                st.markdown("#### Why This Answer Was Produced (Misconception)")
                 if _les:
-                    st.error(f"**{_les.family.title}** (`{_diag.top_bug_id}`)")
-                    st.write(_les.family.rule)
+                    st.error(f"**{_les.family.title}** (`{_les.family.id}`)")
+                    st.write(_les.family.mistake)
+                    if _les.replay:
+                        for stp in _les.replay.trace_steps:
+                            st.write(f"- {stp}")
                 elif _diag and getattr(_diag, "top_bug_id", None):
                     st.warning(f"Detected pattern: `{_diag.top_bug_id}`")
                     st.write(s.get("replay_message", ""))
                 else:
                     st.success("No known rule misconception triggered — verified valid step.")
             with c_sol.container(border=True):
-                st.markdown("#### Exact Solution Steps")
+                st.markdown("#### Step-by-Step Exact Solution")
                 if _les:
+                    st.write(_les.family.rule)
                     st.latex(_les.original.steps)
-                    st.caption(f"Verified answer: **{_les.original.answer}**")
+                    st.caption(f"Verified exact answer: **{_les.original.answer}**")
                 else:
                     st.latex(s.submission["latex"])
                     st.caption(f"Submitted attempt: `{s.submission['attempt']}`")
             st.button("Open reasoning review", on_click=navigate, args=(EVIDENCE,))
+
+
+def _resolve_lesson(q, dec, replays=None):
+    les = build_lesson(q, dec) if dec else None
+    if les or not dec:
+        return les
+    m_bug = next(
+        (getattr(r, "bug_id", None) for r in (replays or []) if getattr(r, "matched", False)), None
+    )
+    if not m_bug and getattr(dec, "posterior", None):
+        m_bug = max(dec.posterior, key=dec.posterior.get)
+    if m_bug:
+        return build_lesson(q, dec.model_copy(update={"action": "TEACH", "top_bug_id": m_bug}))
+    return None
 
 
 def confirmed():
@@ -336,7 +353,7 @@ def review():
     s.evidence_viewed = True
     sub = s.submission
     decision = s.get("diagnosis")
-    lesson = build_lesson(sub["question"], decision)
+    lesson = _resolve_lesson(sub["question"], decision, s.get("replay_outputs"))
     if message := s.get("replay_message"):
         st.caption(message)
     if decision:
