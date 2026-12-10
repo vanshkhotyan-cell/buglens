@@ -1727,9 +1727,10 @@ if s.get("custom_view") == _ADMIN_KEY:
                 _reg if _reg else {"status": "No named student profiles registered yet"}
             ).items()
         ]
-        st.dataframe(_arows, use_container_width=True, hide_index=True) if _arows else st.info(
-            "No registered student profiles yet."
-        )
+        if _arows:
+            st.dataframe(_arows, use_container_width=True, hide_index=True)
+        else:
+            st.info("No registered student profiles yet.")
     st.stop()
     if _pick in (_MENTOR_KEY, _ADMIN_KEY):
         s["custom_view"] = _pick
