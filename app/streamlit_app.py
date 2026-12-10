@@ -262,11 +262,11 @@ def workspace():
             on_change=_ins_tok,
         )
         attempt = field(
-            st.text_area,
+            st.text_input,
             "Answer or working",
             "attempt",
             "",
-            max_chars=1500,
+            max_chars=240,
             label_visibility="collapsed",
             placeholder="For live diagnosis, enter a final number, fraction or expanded polynomial.",
         ).strip()
