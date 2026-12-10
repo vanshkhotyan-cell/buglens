@@ -1054,6 +1054,7 @@ def overview():
 
 
 def progress():
+    db, _, _ = active_memory()
     st.title(PROGRESS)
     reg_p = Path("data/student_profiles.json")
     reg = json.loads(reg_p.read_text(encoding="utf-8")) if reg_p.exists() else {}
