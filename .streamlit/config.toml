@@ -6,3 +6,6 @@ secondaryBackgroundColor = "#151b30"
 textColor = "#edf0ff"
 borderColor = "#343b58"
 baseRadius = "0.8rem"
+
+[client]
+toolbarMode = "minimal"

@@ -33,6 +33,10 @@ from buglens.pedagogy.remediation import FAMILIES, build_lesson
 from buglens.pedagogy.review_queue import classify, review_queue
 
 st.set_page_config(page_title="BugLens · InferenceX", page_icon="🔍", layout="wide")
+st.markdown(
+    '<style>[data-testid="stToolbar"], [data-testid="stDeployButton"], #MainMenu {visibility: hidden !important; display: none !important;}</style>',
+    unsafe_allow_html=True,
+)
 
 # Each item carries a worked-on question and a separate, authored practice prompt.
 BANK = {
