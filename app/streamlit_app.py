@@ -1685,6 +1685,7 @@ if s.get("custom_view") == _MENTOR_KEY:
         _pdb = store()
         _rp = Path("data/student_profiles.json")
         _reg = _json.loads(_rp.read_text(encoding="utf-8")) if _rp.is_file() else {}
+        _db, _, _ = active_memory()
         _rows = [
             {"Student": k, "Learner ID": v, "Events": len(_db.history(v))} for k, v in _reg.items()
         ]
