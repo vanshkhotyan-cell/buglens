@@ -1095,9 +1095,9 @@ def progress():
                 reg_p.write_text(json.dumps(reg, indent=2), encoding="utf-8")
                 s["active_profile"] = name_in
                 s["learner"] = reg[name_in]
-            db.start_session(reg[name_in], "practice")
-            s["memory_session"] = "practice"
-            st.rerun()
+                db.start_session(reg[name_in], "practice")
+                s["memory_session"] = "practice"
+                st.rerun()
         sel = s.get("active_profile", "Guest (Session)")
     st.caption(
         "Guest activity lasts for this browser session."
