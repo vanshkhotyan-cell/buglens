@@ -287,7 +287,9 @@ def workspace():
                 "latex": latex,
                 "attempt": attempt,
             }
-            s.replay_outputs, s.probe_bank, s.replay_message = replay_attempt(raw, attempt)
+            _raw_q = latex if raw.strip().endswith(".") else raw
+            _nq = re.sub(r"\\frac\{([^{}]+)\}\{([^{}]+)\}", r"\1/\2", _raw_q)
+            s.replay_outputs, s.probe_bank, s.replay_message = replay_attempt(_nq, attempt)
             if build_lesson(raw) is None:
                 log_coverage_gap()
             st.rerun()
@@ -297,7 +299,13 @@ def workspace():
             _diag = s.get("diagnosis") or (
                 diagnose(_reps, s.get("probe_bank", ())).decision if _reps else None
             )
-            _les = _resolve_lesson(s.submission["question"], _diag, _reps)
+            _sq = (
+                s.submission["latex"]
+                if s.submission["question"].strip().endswith(".")
+                else s.submission["question"]
+            )
+            _qm = re.sub(r"\\frac\{([^{}]+)\}\{([^{}]+)\}", r"\1/\2", _sq)
+            _les = _resolve_lesson(_qm, _diag, _reps)
             c_bug, c_sol = st.columns(2)
             with c_bug.container(border=True):
                 st.markdown("#### Why This Answer Was Produced (Misconception)")
@@ -329,7 +337,12 @@ def _resolve_lesson(q, dec, replays=None):
     if les or not dec:
         return les
     m_bug = next(
-        (getattr(r, "bug_id", None) for r in (replays or []) if getattr(r, "matched", False)), None
+        (
+            getattr(r, "bug_id", None)
+            for r in (replays or [])
+            if getattr(r, "matches_student", False)
+        ),
+        None,
     )
     if not m_bug and getattr(dec, "posterior", None):
         m_bug = max(dec.posterior, key=dec.posterior.get)
