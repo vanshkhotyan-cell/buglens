@@ -1462,14 +1462,19 @@ with m_col.popover("More Views", use_container_width=True):
             s["custom_view"] = None
             navigate(_pg)
             st.rerun()
-    st.caption("**Administration & Research**")
-    for _lbl in [JUDGE, "Mentor Hub", "Admin Console"]:
-        if st.button(_lbl, use_container_width=True, key=f"na_{_lbl}"):
-            if _lbl == JUDGE:
-                s["custom_view"] = None
-                navigate(JUDGE)
-            else:
-                s["custom_view"] = _lbl
+    st.caption("**Evaluation & Diagnostics**")
+    if st.button(JUDGE, use_container_width=True, key="na_judge"):
+        s["custom_view"] = None
+        navigate(JUDGE)
+        st.rerun()
+    _cur_role = s.get("portal_role", "Student")
+    if _cur_role in ("Mentor / Teacher", "Admin"):
+        if st.button("Mentor Hub", use_container_width=True, key="na_mentor"):
+            s["custom_view"] = "Mentor Hub"
+            st.rerun()
+    if _cur_role == "Admin":
+        if st.button("Admin Console", use_container_width=True, key="na_admin"):
+            s["custom_view"] = "Admin Console"
             st.rerun()
 with a_col.popover("Account & Role", use_container_width=True):
     st.caption("Continue your learning journey or switch evaluator role.")
@@ -1480,8 +1485,8 @@ with a_col.popover("Account & Role", use_container_width=True):
         _pi = st.text_input("Passcode", type="password", key="hp_in") if _ri != "Student" else ""
         if st.button("Continue ->", type="primary", use_container_width=True, key="hb_in"):
             _cu = (_ui or "").strip() or "Guest Student"
-            _mo = _pi in ("", os.getenv("BUGLENS_MENTOR_CODE", "buglens-mentor"))
-            _ao = _pi in ("", os.getenv("BUGLENS_ADMIN_CODE", "buglens-admin"))
+            _mo = bool(_pi) and _pi == os.getenv("BUGLENS_MENTOR_CODE", "buglens-mentor")
+            _ao = bool(_pi) and _pi == os.getenv("BUGLENS_ADMIN_CODE", "buglens-admin")
             if (_ri == "Mentor / Teacher" and not _mo) or (_ri == "Admin" and not _ao):
                 st.error("Invalid evaluator passcode.")
             else:
@@ -1631,6 +1636,9 @@ if _hub_state.get("announcements") and s.get("custom_view") not in (_MENTOR_KEY,
         unsafe_allow_html=True,
     )
 if s.get("custom_view") == _MENTOR_KEY:
+    if s.get("portal_role") not in ("Mentor / Teacher", "Admin"):
+        st.error("Access Restricted: Switch to Mentor / Teacher or Admin via Account & Role.")
+        st.stop()
     st.title("Mentor & Teacher Hub")
     st.caption(
         "Publish practice questions, broadcast classroom announcements, and review cohort mastery."
@@ -1713,6 +1721,9 @@ if s.get("custom_view") == _MENTOR_KEY:
             st.info("No named students signed in yet.")
     st.stop()
 if s.get("custom_view") == _ADMIN_KEY:
+    if s.get("portal_role") != "Admin":
+        st.error("Access Restricted: Switch to Admin via Account & Role.")
+        st.stop()
     st.title("Admin Control Console")
     st.caption("System diagnostics, question bank governance, and live announcement moderation.")
     _hd = _load_hub()
