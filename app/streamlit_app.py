@@ -293,6 +293,31 @@ def workspace():
             st.rerun()
         if "submission" in s:
             st.success("Attempt confirmed for this session.")
+            _diag = s.get("diagnosis") or (
+                diagnose(s.replay_outputs, s.get("probe_bank", ())).decision
+                if "replay_outputs" in s
+                else None
+            )
+            _les = build_lesson(s.submission["question"], _diag) if _diag else None
+            c_bug, c_sol = st.columns(2)
+            with c_bug.container(border=True):
+                st.markdown("#### Diagnosed Misconception")
+                if _les:
+                    st.error(f"**{_les.family.title}** (`{_diag.top_bug_id}`)")
+                    st.write(_les.family.rule)
+                elif _diag and getattr(_diag, "top_bug_id", None):
+                    st.warning(f"Detected pattern: `{_diag.top_bug_id}`")
+                    st.write(s.get("replay_message", ""))
+                else:
+                    st.success("No known rule misconception triggered — verified valid step.")
+            with c_sol.container(border=True):
+                st.markdown("#### Exact Solution Steps")
+                if _les:
+                    st.latex(_les.original.steps)
+                    st.caption(f"Verified answer: **{_les.original.answer}**")
+                else:
+                    st.latex(s.submission["latex"])
+                    st.caption(f"Submitted attempt: `{s.submission['attempt']}`")
             st.button("Open reasoning review", on_click=navigate, args=(EVIDENCE,))
 
 
