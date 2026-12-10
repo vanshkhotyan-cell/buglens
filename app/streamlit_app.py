@@ -1094,7 +1094,7 @@ def progress():
                 reg_p.write_text(json.dumps(reg, indent=2), encoding="utf-8")
                 s["active_profile"] = name_in
                 s["learner"] = reg[name_in]
-            pdb.start_session(reg[name_in], "practice")
+            db.start_session(reg[name_in], "practice")
             s["memory_session"] = "practice"
             st.rerun()
         sel = s.get("active_profile", "Guest (Session)")
@@ -1679,7 +1679,7 @@ if s.get("custom_view") == _MENTOR_KEY:
         _rp = Path("data/student_profiles.json")
         _reg = _json.loads(_rp.read_text(encoding="utf-8")) if _rp.is_file() else {}
         _rows = [
-            {"Student": k, "Learner ID": v, "Events": len(_pdb.history(v))} for k, v in _reg.items()
+            {"Student": k, "Learner ID": v, "Events": len(_db.history(v))} for k, v in _reg.items()
         ]
         if _rows:
             st.dataframe(_rows, use_container_width=True, hide_index=True)
