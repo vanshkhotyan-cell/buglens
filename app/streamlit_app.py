@@ -58,9 +58,9 @@ TEMPLATES = [
     "Bracket subtraction",
     "Equation",
 ]
-TUTOR, EVIDENCE, PRACTICE = "Mathematical workspace", "Reasoning review", "Practice & reflection"
+TUTOR, EVIDENCE, PRACTICE = "AI Tutor", "Reasoning Review", "Adaptive Practice"
 OVERVIEW, PROGRESS, QUEUE = "Overview", "My Progress", "Review Queue"
-JUDGE, RESEARCH = "Judge Console", "Research analytics"
+JUDGE, RESEARCH = "Judge Console", "Research Analytics"
 DESTINATIONS = {
     OVERVIEW: OVERVIEW,
     TUTOR: "AI Tutor",
@@ -154,7 +154,7 @@ def guided_question(topic):
 
 
 def workspace():
-    st.title("Mathematical workspace")
+    st.title(TUTOR)
     st.caption(
         "AI Tutor · Choose a question, preview your working, then confirm it for live replay."
     )
@@ -370,7 +370,7 @@ def confirmed():
 
 
 def review():
-    st.title("Reasoning review")
+    st.title(EVIDENCE)
     if not confirmed():
         return
     s.evidence_viewed = True
@@ -519,7 +519,7 @@ def adaptive_choice(*, include_reviews=True):
 
 
 def practice():
-    st.title("Practice & reflection")
+    st.title(PRACTICE)
     if "practice_item" not in s:
         decision = adaptive_choice(include_reviews=False)
         family = next(f for f in FAMILIES if f.replay_id == decision.family)
