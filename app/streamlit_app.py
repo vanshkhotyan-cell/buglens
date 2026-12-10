@@ -192,7 +192,11 @@ def workspace():
             "Question source",
             "source",
             "Curated Question Bank",
-            options=["Curated Question Bank", "Type Your Own Question"],
+            options=[
+                "Curated Question Bank",
+                "Type Your Own Question",
+                "Scan Question & Attempt (Camera / Photo)",
+            ],
             horizontal=True,
             label_visibility="collapsed",
         )
@@ -201,24 +205,26 @@ def workspace():
                 st.selectbox, "Select a topic", "bank_topic", next(iter(BANK)), options=list(BANK)
             )
             prompt, raw, latex, _ = BANK[topic]
+        elif source == "Scan Question & Attempt (Camera / Photo)":
+            c1, c2 = st.columns(2)
+            img = c1.camera_input("Snap photo", key="scan_cam") or c2.file_uploader(
+                "Upload image", type=["png", "jpg", "jpeg", "webp"], key="scan_up"
+            )
+            if img is not None:
+                res = scan_math_image(img.getvalue(), filename=img.name)
+                st.caption(f"Backend: {res.backend}")
+                sq = st.text_input("Scanned question", value=res.question, key="sq_prev")
+                sa = st.text_input("Scanned attempt", value=res.attempt, key="sa_prev")
+                if st.button("Apply Scanned Text", type="primary", key="apply_scan"):
+                    s["template"], s["custom"], s["attempt"] = (
+                        "Free entry",
+                        sq.strip(),
+                        sa.strip(),
+                    )
+                    s["question_source"] = "Type Your Own Question"
+                    st.rerun()
+            prompt, raw, latex = "Scan or upload a math problem above.", "", None
         else:
-            with st.expander("📷 Scan Question & Attempt (Camera / Photo)", expanded=False):
-                c1, c2 = st.columns(2)
-                img = c1.camera_input("Snap photo", key="scan_cam") or c2.file_uploader(
-                    "Upload image", type=["png", "jpg", "jpeg", "webp"], key="scan_up"
-                )
-                if img is not None:
-                    res = scan_math_image(img.getvalue(), filename=img.name)
-                    st.caption(f"Backend: `{res.backend}`")
-                    sq = st.text_input("Scanned question", value=res.question, key="sq_prev")
-                    sa = st.text_input("Scanned attempt", value=res.attempt, key="sa_prev")
-                    if st.button("Apply Scanned Text", key="apply_scan"):
-                        s["template"], s["custom"], s["attempt"] = (
-                            "Free entry",
-                            sq.strip(),
-                            sa.strip(),
-                        )
-                        st.rerun()
             topic = field(
                 st.selectbox, "Input template", "template", TEMPLATES[0], options=TEMPLATES
             )
@@ -229,7 +235,7 @@ def workspace():
                     "custom",
                     "",
                     max_chars=300,
-                    placeholder="For example, simplify 3(x + 2) − x.",
+                    placeholder="For example, simplify 3(x + 2) - x.",
                 ).strip()
                 prompt, latex = "Question preview", None
             else:
