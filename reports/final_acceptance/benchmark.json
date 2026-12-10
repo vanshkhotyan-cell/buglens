@@ -1,35 +1,35 @@
 {
   "python": "3.12.16",
-  "platform": "macOS-26.4.1-arm64-arm-64bit",
+  "platform": "Windows-11-10.0.26300-SP0",
   "streamlit": "1.67.0",
   "timing": "median of five in-process calls; AppTest startup includes first page render",
-  "startup_ms": 143.56620799935627,
-  "scaled_square_verify_ms": 0.19587499991757795,
+  "startup_ms": 1853.342700000212,
+  "scaled_square_verify_ms": 1.6023999996832572,
   "profile_timings": [
     {
       "events": 100,
-      "history_read_ms": 0.12937500014231773,
-      "band_replay_ms": 0.0027090000003227033,
-      "dashboard_summary_ms": 0.03137500061711762,
-      "review_queue_ms": 0.04358299975137925
+      "history_read_ms": 1.2080999986210372,
+      "band_replay_ms": 0.022700001863995567,
+      "dashboard_summary_ms": 0.265800001216121,
+      "review_queue_ms": 0.5008000007364899
     },
     {
       "events": 1000,
-      "history_read_ms": 1.1884579998877598,
-      "band_replay_ms": 0.02262499947391916,
-      "dashboard_summary_ms": 0.27883299935638206,
-      "review_queue_ms": 0.045000000682193786
+      "history_read_ms": 10.416100001748418,
+      "band_replay_ms": 0.20620000213966705,
+      "dashboard_summary_ms": 2.3524000025645364,
+      "review_queue_ms": 0.4937999983667396
     },
     {
       "events": 5000,
-      "history_read_ms": 5.923916000028839,
-      "band_replay_ms": 0.11812499997176928,
-      "dashboard_summary_ms": 1.4733329999216949,
-      "review_queue_ms": 0.055499999689345714
+      "history_read_ms": 53.72749999878579,
+      "band_replay_ms": 1.1493999991216697,
+      "dashboard_summary_ms": 12.736800003040116,
+      "review_queue_ms": 0.6541000002471264
     }
   ],
   "generator_seed": 8100,
   "requests_per_cell": 100,
-  "baseline_sha256": "57570fbebd4802a16402a1a3f7991844eabd791e7967a32f7b0a461b9c3254d0",
-  "comparison_sha256": "c301b7bd4b328c6b7117328d0cbe58d82c78b4184665f18fc4c677c5c1ec344f"
+  "baseline_sha256": "9c16774428feb42ee99da565afe894f29e55bdbbd51a7094fa305bc0d784a37a",
+  "comparison_sha256": "fa9ef3f958111a872934c479f2978b11eab34c583da88f159c157f6d61dee893"
 }
