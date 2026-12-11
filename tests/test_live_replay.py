@@ -21,9 +21,10 @@ APP = Path(__file__).resolve().parents[1] / "app" / "streamlit_app.py"
 )
 def test_confirmed_live_workflow(question, wrong, correct):
     ui = AppTest.from_file(str(APP)).run()
+    ui.radio(key="page").set_value("AI Tutor").run()
     ui.radio(key="input_source").set_value("Type Your Own Question").run()
     ui.text_input(key="input_custom").set_value(question).run()
-    ui.text_area(key="input_attempt").set_value(wrong).run()
+    ui.text_input(key="input_attempt").set_value(wrong).run()
     assert "diagnosis" not in ui.session_state
     next(b for b in ui.button if b.label == "Confirm question and attempt").click().run()
     decision = ui.session_state["diagnosis"]
@@ -31,14 +32,14 @@ def test_confirmed_live_workflow(question, wrong, correct):
     lesson = build_lesson(question, decision)
     assert lesson.replay.matches_student and lesson.replay.trace_steps
     assert len({lesson.original.question, lesson.anchor.question, lesson.practice.question}) == 3
-    ui.radio(key="page").set_value("Practice & reflection").run()
+    ui.radio(key="page").set_value("Adaptive Practice").run()
     issued = ui.session_state["practice_item"].example
     assert issued.question in ui.latex[0].value
     assert issued.question not in (lesson.original.question, lesson.anchor.question)
     assert not ui.exception
     ui.text_input(key="input_answer").set_value(str(issued.value)).run()
     ui.text_area(key="input_explanation").set_value("I checked the verified transformation.").run()
-    next(b for b in ui.button if b.label == "Save practice response").click().run()
+    next(b for b in ui.button if b.label == "Verify & Save Practice Response ->").click().run()
     assert ui.session_state["reflection"]["outcome"] == "correct"
     ui.radio(key="page").set_value("My Progress").run()
     assert not ui.exception and any(m.value == "100.0%" for m in ui.metric)

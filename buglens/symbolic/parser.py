@@ -2,9 +2,8 @@ import ast as py_ast
 import math
 import re
 
-from .ast import Num, Var, Neg, BinOp, Frac, EqNode
 from ..schemas import ScopeOutException
-
+from .ast import BinOp, EqNode, Frac, Neg, Num, Var
 
 ALLOWED_NAMES = {"x", "y", "z", "a", "b", "c", "m", "n", "p", "q", "r", "t"}
 
@@ -25,9 +24,8 @@ def validate_balanced(text):
         if char in "({":
             stack.append(char)
 
-        elif char in ")}":
-            if not stack or stack.pop() != pairs[char]:
-                raise ScopeOutException("Unbalanced parentheses or braces")
+        elif char in ")}" and (not stack or stack.pop() != pairs[char]):
+            raise ScopeOutException("Unbalanced parentheses or braces")
 
     if stack:
         raise ScopeOutException("Unbalanced parentheses or braces")

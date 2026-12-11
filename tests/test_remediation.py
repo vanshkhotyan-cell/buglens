@@ -121,15 +121,16 @@ def click(ui, label):
 )
 def test_live_review_and_practice(topic, family):
     answer = {
-        "B1_FRAC_ADD": "3/7",
+        "B1_FRAC_ADD": "5/5",
         "B2_BINOM_SQ": "x^2+9",
         "B3_NO_PREC": "0",
         "B4_NEG_BRACKET": "0",
         "B5_TRANSP_SIGN": "10",
     }[family.id]
     ui = AppTest.from_file(str(APP)).run()
+    ui.radio(key="page").set_value("AI Tutor").run()
     ui.selectbox(key="input_bank_topic").set_value(topic).run()
-    ui.text_area(key="input_attempt").set_value(answer).run()
+    ui.text_input(key="input_attempt").set_value(answer).run()
     click(ui, "Confirm question and attempt")
     click(ui, "Open reasoning review")
     assert ui.session_state["diagnosis"].action == "TEACH"
@@ -140,16 +141,19 @@ def test_live_review_and_practice(topic, family):
     example = ui.session_state["practice_item"].example
     assert family.reflection in [item.value for item in ui.markdown]
     ui.text_input(key="input_answer").set_value("My answer").run()
-    assert ui.button[0].disabled
+    assert next(b for b in ui.button if b.label == "Verify & Save Practice Response ->").disabled
     ui.text_area(key="input_explanation").set_value("I checked my steps.").run()
-    click(ui, "Save practice response")
-    assert ui.button[0].disabled and example.steps in ui.latex[-1].value
+    click(ui, "Verify & Save Practice Response ->")
+    assert (
+        next(b for b in ui.button if b.label == "Verify & Save Practice Response ->").disabled
+        and example.steps in ui.latex[-1].value
+    )
     ui.run()
     assert ui.session_state["reflection"]["question_latex"] == example.question
-    ui.radio(key="page").set_value("Mathematical workspace").run()
-    ui.text_area(key="input_attempt").set_value("A new attempt").run()
+    ui.radio(key="page").set_value("AI Tutor").run()
+    ui.text_input(key="input_attempt").set_value("A new attempt").run()
     click(ui, "Confirm question and attempt")
-    ui.radio(key="page").set_value("Practice & reflection").run()
+    ui.radio(key="page").set_value("Adaptive Practice").run()
     assert not ui.text_input(key="input_answer").value
     assert not ui.text_area(key="input_explanation").value
     assert "reflection" not in ui.session_state
@@ -157,7 +161,8 @@ def test_live_review_and_practice(topic, family):
 
 def test_live_and_unsupported_review():
     ui = AppTest.from_file(str(APP)).run()
-    ui.text_area(key="input_attempt").set_value("3/7").run()
+    ui.radio(key="page").set_value("AI Tutor").run()
+    ui.text_input(key="input_attempt").set_value("3/7").run()
     click(ui, "Confirm question and attempt")
     ui.session_state["diagnosis"] = decision(FAMILIES[0])
     click(ui, "Open reasoning review")
@@ -167,7 +172,7 @@ def test_live_and_unsupported_review():
     ui.run()
     assert "unavailable" in ui.info[0].value
     assert not ui.text
-    ui.radio(key="page").set_value("Mathematical workspace").run()
+    ui.radio(key="page").set_value("AI Tutor").run()
     ui.radio(key="input_source").set_value("Type Your Own Question").run()
     ui.text_input(key="input_custom").set_value(r"\input{file}").run()
     click(ui, "Confirm question and attempt")

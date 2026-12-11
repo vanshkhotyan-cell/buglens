@@ -137,15 +137,15 @@ def test_standalone_practice_and_reruns(tmp_path, monkeypatch):
 
     route("Overview")
     click("Create anonymous profile")
-    route("Practice & reflection")
+    route("Adaptive Practice")
     assert "neutral" in ui.caption[0].value
     issued = ui.session_state["practice_item"]
     ui.text_input(key="input_answer").set_value(str(issued.example.value)).run()
     route("My Progress")
-    route("Practice & reflection")
+    route("Adaptive Practice")
     assert issued == ui.session_state["practice_item"]
     ui.text_area(key="input_explanation").set_value("I checked the calculation.").run()
-    click("Save practice response")
+    click("Verify & Save Practice Response ->")
     ui.run()
     assert ui.session_state["reflection"]["outcome"] == "correct"
     db = ui.session_state["memory_store"]

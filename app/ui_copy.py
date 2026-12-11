@@ -9,13 +9,13 @@ STUDENT_BUG_NAMES: dict[str, str] = {
     "fraction_add": "Fraction Addition",
     "B1_FRAC_ADD": "Fraction Addition",
     "operator_precedence": "Order of Operations",
-    "B2_ORDER_OPS": "Order of Operations",
+    "B3_NO_PREC": "Order of Operations",
     "binomial_expand": "Expanding Binomial Squares",
-    "B3_BINOMIAL_EXPAND": "Expanding Binomial Squares",
+    "B2_BINOM_SQ": "Expanding Binomial Squares",
     "unary_minus_distrib": "Distributing Negative Signs",
-    "B4_UNARY_MINUS": "Distributing Negative Signs",
+    "B4_NEG_BRACKET": "Distributing Negative Signs",
     "transposition_sign": "Sign Changes Across Equals",
-    "B5_TRANSPOSITION_SIGN": "Sign Changes Across Equals",
+    "B5_TRANSP_SIGN": "Sign Changes Across Equals",
 }
 
 

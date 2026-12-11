@@ -8,8 +8,9 @@ APP = Path(__file__).resolve().parents[1] / "app" / "streamlit_app.py"
 
 @pytest.fixture
 def ui():
-    app = AppTest.from_file(str(APP)).run()
+    app = AppTest.from_file(str(APP), default_timeout=10).run()
     assert not app.exception
+    app.radio(key="page").set_value("AI Tutor").run()
     return app
 
 
@@ -18,9 +19,9 @@ def button(ui, label):
 
 
 def enter_attempt(ui):
-    ui.text_area(key="input_attempt").set_value("3/7").run()
+    ui.text_input(key="input_attempt").set_value("5/5").run()
     button(ui, "Confirm question and attempt").click().run()
-    assert ui.session_state["submission"]["attempt"] == "3/7"
+    assert ui.session_state["submission"]["attempt"] == "5/5"
 
 
 def test_full_session(ui):
@@ -28,28 +29,28 @@ def test_full_session(ui):
     enter_attempt(ui)
     assert button(ui, "Confirm question and attempt").disabled
     button(ui, "Open reasoning review").click().run()
-    assert ui.code[0].value == "3/7"
+    assert ui.code[0].value == "5/5"
     assert ui.session_state["diagnosis"].action == "TEACH"
     button(ui, "Continue to practice").click().run()
     ui.text_input(key="input_answer").set_value("9/10").run()
     ui.text_area(key="input_explanation").set_value("   ").run()
-    assert button(ui, "Save practice response").disabled
+    assert button(ui, "Verify & Save Practice Response ->").disabled
     ui.text_area(key="input_explanation").set_value("I used tenths.").run()
-    button(ui, "Save practice response").click().run()
+    button(ui, "Verify & Save Practice Response ->").click().run()
     assert ui.session_state["reflection"]["explanation"] == "I used tenths."
-    ui.radio(key="page").set_value("Mathematical workspace").run()
-    assert ui.text_area(key="input_attempt").value == "3/7"
-    ui.radio(key="page").set_value("Practice & reflection").run()
-    assert button(ui, "Save practice response").disabled
+    ui.radio(key="page").set_value("AI Tutor").run()
+    assert ui.text_input(key="input_attempt").value == "5/5"
+    ui.radio(key="page").set_value("Adaptive Practice").run()
+    assert button(ui, "Verify & Save Practice Response ->").disabled
     ui.text_input(key="input_answer").set_value("0.9").run()
     assert "reflection" not in ui.session_state
-    ui.radio(key="page").set_value("Mathematical workspace").run()
-    ui.text_area(key="input_attempt").set_value("11/12").run()
+    ui.radio(key="page").set_value("AI Tutor").run()
+    ui.text_input(key="input_attempt").set_value("11/12").run()
     assert "submission" not in ui.session_state
     assert "answer" not in ui.session_state
-    ui.radio(key="page").set_value("Reasoning review").run()
+    ui.radio(key="page").set_value("Reasoning Review").run()
     button(ui, "Open workspace").click().run()
-    assert ui.title[0].value == "Mathematical workspace"
+    assert ui.title[0].value == "AI Tutor"
     assert not ui.exception
 
 

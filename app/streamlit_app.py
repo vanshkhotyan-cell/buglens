@@ -1,7 +1,6 @@
 """BugLens student workspace. All drafts and handoffs belong to one browser session."""
 
 from __future__ import annotations
-import re
 
 from collections import Counter
 from io import BytesIO
@@ -9,15 +8,31 @@ import json
 import os
 from pathlib import Path
 from random import Random
+import re
 from tempfile import TemporaryDirectory
 from uuid import uuid4
 
 import pandas as pd
 import streamlit as st
-from buglens.ocr_scanner import scan_math_image
+from ui_copy import bug_label, fmt_ist, fmt_num
 
-
-from buglens.final_evidence import SOURCES, digest, load_bundle
+from buglens.final_evidence import (
+    PROVENANCE_DEMO,
+    PROVENANCE_LIVE,
+    PROVENANCE_SIMULATED,
+    SOURCES,
+    AnnotatedMetric,
+    annotate_final_evaluation_metrics,
+    annotate_hallucination_metrics,
+    annotate_live_student_metrics,
+    annotate_original_simulation_metrics,
+    annotation_rows,
+    benchmark_test_size,
+    digest,
+    format_ci,
+    load_bundle,
+)
+from buglens.ocr_scanner import format_scan_confidence, normalize_math_text, scan_math_image
 from buglens.pedagogy.adaptive_policy import NAMES, band_for, recommend
 from buglens.pedagogy.bkt_tracer import DEFAULT_DB, MisconceptionTracer
 from buglens.pedagogy.diagnostic_adapter import diagnose, log_coverage_gap, observe
@@ -32,14 +47,10 @@ from buglens.pedagogy.practice_provider import issue_item
 from buglens.pedagogy.question_identity import fingerprint
 from buglens.pedagogy.remediation import FAMILIES, build_lesson
 from buglens.pedagogy.review_queue import classify, review_queue
-from ui_copy import bug_label, fmt_ist, fmt_num
 
 st.set_page_config(page_title="BugLens · InferenceX", page_icon="🔍", layout="wide")
 st.markdown(
-    f"<style>{Path('app/ui_theme.css').read_text(encoding='utf-8')}</style>", unsafe_allow_html=True
-)
-st.markdown(
-    '<style>[data-testid="stToolbar"], [data-testid="stDeployButton"], #MainMenu {visibility: hidden !important; display: none !important;}</style>',
+    f"<style>{Path(__file__).with_name('ui_theme.css').read_text(encoding='utf-8')}</style>",
     unsafe_allow_html=True,
 )
 
@@ -221,16 +232,22 @@ def workspace():
             )
             if img is not None:
                 res = scan_math_image(img.getvalue(), filename=img.name)
-                st.caption(f"Backend: {res.backend}")
+                st.caption(f"Backend: {res.backend} · Confidence: {format_scan_confidence(res)}")
+                if res.uncertainty_note:
+                    st.warning(res.uncertainty_note)
                 sq = st.text_input("Scanned question", value=res.question, key="sq_prev")
                 sa = st.text_input("Scanned attempt", value=res.attempt, key="sa_prev")
                 if st.button("Apply Scanned Text", type="primary", key="apply_scan"):
-                    s["template"], s["custom"], s["attempt"] = (
-                        "Free entry",
-                        sq.strip(),
-                        sa.strip(),
-                    )
-                    s["question_source"] = "Type Your Own Question"
+                    invalidate()
+                    q_clean, a_clean = sq.strip(), sa.strip()
+                    s["source"] = "Type Your Own Question"
+                    s["input_source"] = "Type Your Own Question"
+                    s["template"] = "Free entry"
+                    s["input_template"] = "Free entry"
+                    s["custom"] = q_clean
+                    s["input_custom"] = q_clean
+                    s["attempt"] = a_clean
+                    s["input_attempt"] = a_clean
                     st.rerun()
             prompt, raw, latex = "Scan or upload a math problem above.", "", None
         else:
@@ -286,7 +303,7 @@ def workspace():
             placeholder="For live diagnosis, enter a final number, fraction or expanded polynomial.",
         ).strip()
         if (attempt or "").strip():
-            st.caption(f"Parsed preview: `{_math_text(attempt)}`")
+            st.caption(f"Parsed preview: `{normalize_math_text(attempt)}`")
         if attempt:
             st.caption("Attempt preview")
             st.code(attempt, language=None, wrap_lines=True)
@@ -325,15 +342,15 @@ def workspace():
             _les = _resolve_lesson(_qm, _diag, _reps)
             c_bug, c_sol = st.columns(2)
             with c_bug.container(border=True):
-                st.markdown("#### Why This Answer Was Produced (Misconception)")
+                st.markdown("#### Why This Answer Was Produced")
                 if _les:
-                    st.error(f"**{_les.family.title}** (`{_les.family.id}`)")
+                    st.error(f"**{bug_label(_les.family.replay_id)}**")
                     st.write(_les.family.mistake)
                     if _les.replay:
                         for stp in _les.replay.trace_steps:
                             st.write(f"- {stp}")
-                elif _diag and getattr(_diag, "top_bug_id", None):
-                    st.warning(f"Detected pattern: `{_diag.top_bug_id}`")
+                elif _diag and getattr(_diag, "target_bug", None):
+                    st.warning(f"Your answer suggests: **{bug_label(_diag.target_bug)}**")
                     st.write(s.get("replay_message", ""))
                 else:
                     st.success("No known rule misconception triggered — verified valid step.")
@@ -342,30 +359,16 @@ def workspace():
                 if _les:
                     st.write(_les.family.rule)
                     st.latex(_les.original.steps)
-                    st.caption(f"Verified exact answer: **{_les.original.answer}**")
+                    st.caption(f"Verified exact answer: **{_les.original.value}**")
                 else:
-                    st.latex(s.submission["latex"])
+                    if s.submission.get("latex"):
+                        st.latex(s.submission["latex"])
                     st.caption(f"Submitted attempt: `{s.submission['attempt']}`")
             st.button("Open reasoning review", on_click=navigate, args=(EVIDENCE,))
 
 
 def _resolve_lesson(q, dec, replays=None):
-    les = build_lesson(q, dec) if dec else None
-    if les or not dec:
-        return les
-    m_bug = next(
-        (
-            getattr(r, "bug_id", None)
-            for r in (replays or [])
-            if getattr(r, "matches_student", False)
-        ),
-        None,
-    )
-    if not m_bug and getattr(dec, "posterior", None):
-        m_bug = max(dec.posterior, key=dec.posterior.get)
-    if m_bug:
-        return build_lesson(q, dec.model_copy(update={"action": "TEACH", "top_bug_id": m_bug}))
-    return None
+    return build_lesson(q, dec) if dec is not None else build_lesson(q)
 
 
 def confirmed():
@@ -384,13 +387,19 @@ def review():
         ):
             _sq, _sa = "2/3 + 1/4", "3/7"
             _reps, _bank, _msg = replay_attempt(_sq, _sa)
+            _res = diagnose(_reps, _bank) if _reps else None
             s["submission"] = {
+                "id": uuid4().hex,
+                "source": "Demo fixture",
+                "topic": "Fraction addition",
                 "question": _sq,
                 "latex": r"\frac{2}{3} + \frac{1}{4}",
                 "attempt": _sa,
             }
             s["replay_outputs"], s["probe_bank"], s["replay_message"] = _reps, _bank, _msg
-            s["diagnosis"] = diagnose(_reps, _bank).decision if _reps else None
+            s["assessment"] = _res
+            s["diagnosis"] = _res.decision if _res else None
+            s["probe"] = _res.selected if _res else None
             st.rerun()
         return
     s.evidence_viewed = True
@@ -421,14 +430,25 @@ def review():
         _fam_code = getattr(getattr(lesson, "family", None), "code", "AST_BUG")
         _orig_expr = str(sub.get("question", "Input expression"))
         _stud_expr = str(sub.get("attempt", "Student working"))
+        _is_l = s.get("ui_theme") == "Light"
+        _ebg, _ebd, _ehd, _efg = (
+            ("#fef2f2", "#fca5a5", "#991b1b", "#7f1d1d")
+            if _is_l
+            else ("rgba(127,29,29,0.28)", "rgba(244,63,94,0.5)", "#fda4af", "#fecdd3")
+        )
+        _obg, _obd, _ohd, _ofg = (
+            ("#ecfdf5", "#6ee7b7", "#065f46", "#064e3b")
+            if _is_l
+            else ("rgba(6,78,59,0.28)", "rgba(16,185,129,0.5)", "#6ee7b7", "#d1fae5")
+        )
         st.markdown(
-            f'<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:8px 0 14px 0">'
-            f'<div style="background:rgba(127,29,29,0.22);border:1px solid rgba(244,63,94,0.45);border-radius:14px;padding:12px 14px">'
-            f'<div style="font-size:0.7rem;font-weight:700;letter-spacing:0.06em;color:#fda4af;text-transform:uppercase;margin-bottom:4px">Faulty AST Branch • {_fam_code}</div>'
-            f'<div style="font-size:0.95rem;font-weight:700;color:#fecdd3;font-family:monospace">{_orig_expr} → {_stud_expr}</div></div>'
-            f'<div style="background:rgba(6,78,59,0.24);border:1px solid rgba(16,185,129,0.45);border-radius:14px;padding:12px 14px">'
-            f'<div style="font-size:0.7rem;font-weight:700;letter-spacing:0.06em;color:#6ee7b7;text-transform:uppercase;margin-bottom:4px">SymPy Verified Equivalence</div>'
-            f'<div style="font-size:0.95rem;font-weight:700;color:#d1fae5;font-family:monospace">Symbolic invariant enforced</div></div></div>',
+            f'<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;margin:8px 0 14px 0">'
+            f'<div style="background:{_ebg};border:1px solid {_ebd};border-radius:14px;padding:12px 14px">'
+            f'<div style="font-size:max(14px,0.875rem);font-weight:700;letter-spacing:0.04em;color:{_ehd};text-transform:uppercase;margin-bottom:4px">Faulty AST Branch • {_fam_code}</div>'
+            f'<div style="font-size:1rem;font-weight:700;color:{_efg};font-family:monospace">{_orig_expr} → {_stud_expr}</div></div>'
+            f'<div style="background:{_obg};border:1px solid {_obd};border-radius:14px;padding:12px 14px">'
+            f'<div style="font-size:max(14px,0.875rem);font-weight:700;letter-spacing:0.04em;color:{_ohd};text-transform:uppercase;margin-bottom:4px">SymPy Verified Equivalence</div>'
+            f'<div style="font-size:1rem;font-weight:700;color:{_ofg};font-family:monospace">Symbolic invariant enforced</div></div></div>',
             unsafe_allow_html=True,
         )
         if lesson:
@@ -680,16 +700,16 @@ def metrics(decision, result, probe):
     if decision.posterior:
         _top_k = max(decision.posterior, key=decision.posterior.get)
         _bars = [
-            '<div style="background:rgba(15,23,42,0.85);border:1px solid rgba(56,189,248,0.24);border-radius:14px;padding:14px 16px;margin-bottom:10px">'
+            '<div style="background:var(--bl-surface);border:1px solid var(--bl-border-subtle);border-radius:14px;padding:14px 16px;margin-bottom:10px">'
         ]
         for _k, _v in sorted(decision.posterior.items(), key=lambda kv: -kv[1]):
             _pct = max(0.0, min(100.0, float(_v) * 100.0))
             _win = _k == _top_k
             _fg = "linear-gradient(90deg,#38bdf8,#10b981)" if _win else "rgba(100,116,139,0.55)"
-            _tc = "#f8fafc" if _win else "#94a3b8"
+            _tc = "var(--bl-text)" if _win else "var(--bl-text-muted)"
             _bars.append(
-                f'<div style="margin-bottom:8px"><div style="display:flex;justify-content:space-between;font-size:0.82rem;font-weight:600;color:{_tc};margin-bottom:3px"><span>{_k}</span><span>{_pct:.1f}%</span></div>'
-                f'<div style="height:8px;background:rgba(30,41,59,0.9);border-radius:999px;overflow:hidden"><div style="width:{_pct:.1f}%;height:100%;background:{_fg};border-radius:999px"></div></div></div>'
+                f'<div style="margin-bottom:8px"><div style="display:flex;justify-content:space-between;font-size:max(14px,0.875rem);font-weight:600;color:{_tc};margin-bottom:3px"><span>{_k}</span><span>{_pct:.1f}%</span></div>'
+                f'<div style="height:8px;background:var(--bl-control-track);border-radius:999px;overflow:hidden"><div style="width:{_pct:.1f}%;height:100%;background:{_fg};border-radius:999px"></div></div></div>'
             )
         _bars.append("</div>")
         st.markdown("".join(_bars), unsafe_allow_html=True)
@@ -740,7 +760,7 @@ def judge():
     c1, c2, c3, c4 = st.columns(4)
     c1.metric("1. Attempt", "Submitted" if _sub else "Awaiting")
     c2.metric("2. Evidence", f"{len(_tr)} traces" if _tr else "None")
-    c3.metric("3. Diagnosis", getattr(_dc, "top_bug_id", None) or "Pending")
+    c3.metric("3. Diagnosis", getattr(_dc, "target_bug", None) or "Pending")
     c4.metric("4. Policy", getattr(_dc, "action", None) or "Awaiting")
     with st.container(border=True):
         st.markdown("#### Live Reasoning Pipeline & Trace Replay")
@@ -783,12 +803,13 @@ def judge():
     metrics(result.decision, result, result.selected)
     if result.selected:
         st.latex(result.selected.question_latex)
-        responseControls(result, demo=True)
+        response_controls(result, demo=True)
     elif result.decision.action == "TEACH":
         lesson = build_lesson(question, result.decision)
         if lesson:
             st.write(lesson.family.rule)
             st.latex(lesson.original.steps)
+            st.caption("Targeted practice")
             st.latex(lesson.practice.question)
 
 
@@ -980,19 +1001,19 @@ def overview():
         """
     <div data-bl-hero="1" class="bl-anim-card" style="background:linear-gradient(135deg,#0f172a 0%,#1e293b 55%,#172554 100%);border:1px solid rgba(96,165,250,0.35);border-radius:20px;padding:22px 24px;margin-bottom:16px;display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:20px;align-items:center">
       <div>
-        <span style="display:inline-block;background:rgba(16,185,129,0.16);color:#6ee7b7;border:1px solid rgba(52,211,153,0.4);border-radius:999px;padding:3px 12px;font-size:0.72rem;font-weight:700;letter-spacing:0.05em;margin-bottom:10px">YOUR SMART ALGEBRA COACH &bull; GRADES 6&ndash;8</span>
+        <span style="display:inline-block;background:rgba(16,185,129,0.16);color:#6ee7b7;border:1px solid rgba(52,211,153,0.4);border-radius:999px;padding:3px 12px;font-size:0.875rem;font-weight:700;letter-spacing:0.04em;margin-bottom:10px">YOUR SMART ALGEBRA COACH &bull; GRADES 6&ndash;8</span>
         <div style="font-size:1.65rem;font-weight:800;line-height:1.2;color:#f8fafc;margin-bottom:10px">Don&apos;t just see &ldquo;Wrong Answer.&rdquo;<br><span style="color:#38bdf8">See the exact step that slipped&mdash;and master it!</span></div>
-        <div style="font-size:0.9rem;color:#cbd5e1;line-height:1.5;margin-bottom:14px">Every math mistake has a reason. BugLens looks at your working step-by-step, shows you a friendly visual example of what happened, and gives you bite-sized practice until it clicks.</div>
-        <div style="display:flex;flex-wrap:wrap;gap:8px"><span style="background:rgba(30,58,138,0.55);border:1px solid rgba(96,165,250,0.35);color:#dbeafe;padding:4px 12px;border-radius:999px;font-size:0.76rem;font-weight:600">Fractions</span><span style="background:rgba(30,58,138,0.55);border:1px solid rgba(96,165,250,0.35);color:#dbeafe;padding:4px 12px;border-radius:999px;font-size:0.76rem;font-weight:600">Brackets &amp; Minus Signs</span><span style="background:rgba(30,58,138,0.55);border:1px solid rgba(96,165,250,0.35);color:#dbeafe;padding:4px 12px;border-radius:999px;font-size:0.76rem;font-weight:600">Order of Operations</span><span style="background:rgba(30,58,138,0.55);border:1px solid rgba(96,165,250,0.35);color:#dbeafe;padding:4px 12px;border-radius:999px;font-size:0.76rem;font-weight:600">Powers &amp; Squares</span><span style="background:rgba(30,58,138,0.55);border:1px solid rgba(96,165,250,0.35);color:#dbeafe;padding:4px 12px;border-radius:999px;font-size:0.76rem;font-weight:600">Solving Equations</span></div>
+        <div style="font-size:0.95rem;color:#cbd5e1;line-height:1.5;margin-bottom:14px">Every math mistake has a reason. BugLens looks at your working step-by-step, shows you a friendly visual example of what happened, and gives you bite-sized practice until it clicks.</div>
+        <div style="display:flex;flex-wrap:wrap;gap:8px"><span style="background:rgba(30,58,138,0.55);border:1px solid rgba(96,165,250,0.35);color:#dbeafe;padding:4px 12px;border-radius:999px;font-size:0.875rem;font-weight:600">Fractions</span><span style="background:rgba(30,58,138,0.55);border:1px solid rgba(96,165,250,0.35);color:#dbeafe;padding:4px 12px;border-radius:999px;font-size:0.875rem;font-weight:600">Brackets &amp; Minus Signs</span><span style="background:rgba(30,58,138,0.55);border:1px solid rgba(96,165,250,0.35);color:#dbeafe;padding:4px 12px;border-radius:999px;font-size:0.875rem;font-weight:600">Order of Operations</span><span style="background:rgba(30,58,138,0.55);border:1px solid rgba(96,165,250,0.35);color:#dbeafe;padding:4px 12px;border-radius:999px;font-size:0.875rem;font-weight:600">Powers &amp; Squares</span><span style="background:rgba(30,58,138,0.55);border:1px solid rgba(96,165,250,0.35);color:#dbeafe;padding:4px 12px;border-radius:999px;font-size:0.875rem;font-weight:600">Solving Equations</span></div>
       </div>
       <div style="background:rgba(15,23,42,0.72);border:1px solid rgba(148,163,184,0.24);border-radius:16px;padding:16px">
-        <div style="font-size:0.72rem;color:#93c5fd;font-weight:700;letter-spacing:0.06em">QUESTION</div>
+        <div style="font-size:0.875rem;color:#93c5fd;font-weight:700;letter-spacing:0.04em">QUESTION</div>
         <div style="font-size:1.35rem;font-weight:800;color:#f8fafc;margin-bottom:12px">Solve: 1/2 + 4/3</div>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px">
-          <div style="background:rgba(127,29,29,0.45);border:1px solid rgba(248,113,113,0.5);border-radius:12px;padding:10px"><div style="font-size:0.68rem;color:#fca5a5;font-weight:700">YOUR STEP</div><div style="font-size:0.95rem;font-weight:800;color:#fff;margin:3px 0">(1+4)/(2+3) = 5/5 = 1</div><div style="font-size:0.72rem;color:#fecaca">Added tops &amp; bottoms!</div></div>
-          <div style="background:rgba(6,78,59,0.48);border:1px solid rgba(52,211,153,0.5);border-radius:12px;padding:10px"><div style="font-size:0.68rem;color:#6ee7b7;font-weight:700">SMART HINT</div><div style="font-size:0.95rem;font-weight:800;color:#fff;margin:3px 0">3/6 + 8/6 = 11/6</div><div style="font-size:0.72rem;color:#a7f3d0">Match bottoms first!</div></div>
+          <div style="background:rgba(127,29,29,0.45);border:1px solid rgba(248,113,113,0.5);border-radius:12px;padding:10px"><div style="font-size:0.875rem;color:#fca5a5;font-weight:700">YOUR STEP</div><div style="font-size:1.25rem;font-weight:800;color:#fff;margin:3px 0">(1+4)/(2+3) = 5/5 = 1</div><div style="font-size:0.875rem;color:#fecaca">Added tops &amp; bottoms!</div></div>
+          <div style="background:rgba(6,78,59,0.48);border:1px solid rgba(52,211,153,0.5);border-radius:12px;padding:10px"><div style="font-size:0.875rem;color:#6ee7b7;font-weight:700">SMART HINT</div><div style="font-size:1.25rem;font-weight:800;color:#fff;margin:3px 0">3/6 + 8/6 = 11/6</div><div style="font-size:0.875rem;color:#a7f3d0">Match bottoms first!</div></div>
         </div>
-        <div style="background:rgba(16,185,129,0.16);border:1px solid rgba(52,211,153,0.4);border-radius:12px;padding:9px 12px;font-size:0.8rem;color:#ecfdf5"><b>&#9432; Worked Diagnostic Example (Sample Neuro-Symbolic Trace)</b><br><span style="color:#a7f3d0;font-size:0.74rem">Your personal mastery rings below reflect your real session &amp; profile BKT beliefs.</span></div>
+        <div style="background:rgba(16,185,129,0.16);border:1px solid rgba(52,211,153,0.4);border-radius:12px;padding:9px 12px;font-size:0.875rem;color:#ecfdf5"><b>&#9432; Worked Diagnostic Example (Sample Neuro-Symbolic Trace)</b><br><span style="color:#a7f3d0;font-size:0.875rem">Your personal mastery rings below reflect your real session &amp; profile BKT beliefs.</span></div>
       </div>
     </div>
     """,
@@ -1035,7 +1056,10 @@ def overview():
             attach(db, db.create_learner())
             st.rerun()
         code = st.text_input(
-            "Resume with your private anonymous learner ID", type="password", max_chars=32
+            "Resume with your private anonymous learner ID",
+            type="password",
+            max_chars=32,
+            key="resume_learner_id",
         )
         if st.button("Resume profile", disabled=not code):
             if db.prior(code).active:
@@ -1243,10 +1267,88 @@ def queue_page():
     review_items(*active_memory(), "live")
 
 
+def _badge_html(label: str, tone: str, *, is_light: bool) -> str:
+    palettes = {
+        "met": (
+            ("#dcfce7", "#166534", "#86efac")
+            if is_light
+            else ("rgba(6,95,70,0.55)", "#6ee7b7", "rgba(52,211,153,0.45)")
+        ),
+        "not_met": (
+            ("#fee2e2", "#991b1b", "#fca5a5")
+            if is_light
+            else ("rgba(127,29,29,0.55)", "#fca5a5", "rgba(248,113,113,0.45)")
+        ),
+        "pending": (
+            ("#f1f5f9", "#334155", "#cbd5e1")
+            if is_light
+            else ("rgba(51,65,85,0.65)", "#e2e8f0", "rgba(148,163,184,0.4)")
+        ),
+        "live": (
+            ("#ccfbf1", "#115e59", "#5eead4")
+            if is_light
+            else ("rgba(19,78,74,0.65)", "#5eead4", "rgba(45,212,191,0.45)")
+        ),
+        "demo": (
+            ("#e0e7ff", "#3730a3", "#a5b4fc")
+            if is_light
+            else ("rgba(49,46,129,0.65)", "#c7d2fe", "rgba(129,140,248,0.45)")
+        ),
+        "sim": (
+            ("#dbeafe", "#1e40af", "#93c5fd")
+            if is_light
+            else ("rgba(30,58,138,0.65)", "#bfdbfe", "rgba(96,165,250,0.45)")
+        ),
+    }
+    bg, fg, border = palettes[tone]
+    return (
+        f'<span style="display:inline-block;padding:2px 9px;border-radius:999px;'
+        f"background:{bg};color:{fg};border:1px solid {border};"
+        f'font-size:0.72rem;font-weight:700;margin-right:6px">{label}</span>'
+    )
+
+
+def _provenance_tone(provenance: str) -> str:
+    if provenance == PROVENANCE_LIVE:
+        return "live"
+    if provenance == PROVENANCE_DEMO:
+        return "demo"
+    return "sim"
+
+
+def _render_annotated_metrics(
+    items: list[AnnotatedMetric], *, title: str | None = None, show_table: bool = True
+) -> None:
+    if not items:
+        return
+    if title:
+        st.subheader(title)
+    is_light = s.get("ui_theme") == "Light"
+    for start in range(0, len(items), 3):
+        chunk = items[start : start + 3]
+        cols = st.columns(len(chunk))
+        for col, item in zip(cols, chunk, strict=True):
+            status_tone = (
+                "met" if item.met is True else ("not_met" if item.met is False else "pending")
+            )
+            prov_tone = _provenance_tone(item.provenance)
+            with col.container(border=True):
+                st.markdown(
+                    f"{_badge_html(item.status_label, status_tone, is_light=is_light)}"
+                    f"{_badge_html(item.provenance, prov_tone, is_light=is_light)}",
+                    unsafe_allow_html=True,
+                )
+                st.metric(item.label, item.value, item.detail or None, delta_color="off")
+                st.caption(f"{item.n_label} · 95% CI {item.ci_text} · Target {item.target_text}")
+    if show_table:
+        st.table(annotation_rows(items))
+
+
 def final_research():
     root = Path(__file__).resolve().parents[1]
     try:
         cfg, blobs = load_bundle(root / "reports/final_evaluation")
+        summary = json.loads(blobs["summary.json"])
         frames = {
             name: pd.read_csv(BytesIO(blobs[name + ".csv"]))
             for name in ("generator", "policy", "simulation", "sensitivity")
@@ -1279,7 +1381,7 @@ def final_research():
                 raise ValueError("Mismatched evidence")
             comparison = pd.read_csv(comparison_path)
             st.caption(
-                f"{meta['requests_per_cell']} requests per family, band and mode · starting seed {meta['generator_seed']}"
+                f"{meta['requests_per_cell']} requests per family, band and mode · starting seed {meta['generator_seed']} · Provenance: {PROVENANCE_SIMULATED}"
             )
             st.dataframe(
                 comparison.groupby("mode")[
@@ -1292,6 +1394,10 @@ def final_research():
     st.subheader("Adaptive policy behavior")
     st.dataframe(frames["policy"], hide_index=True)
     scenario = st.selectbox("Final synthetic scenario", scenarios)
+    _render_annotated_metrics(
+        annotate_final_evaluation_metrics(cfg, summary, frames["sensitivity"], scenario),
+        title="Annotated evaluation benchmarks",
+    )
     st.subheader("Synthetic learner comparison, learning gain and recurrence")
     st.dataframe(
         frames["simulation"].loc[frames["simulation"]["scenario"] == scenario], hide_index=True
@@ -1318,18 +1424,19 @@ def final_research():
 
 def hallucination_trap_research():
     st.subheader("Why Single-Shot LLMs Fail Where BugLens Succeeds")
-    m_p = Path("reports/metrics.json")
-    m = json.loads(m_p.read_text(encoding="utf-8")) if m_p.exists() else {}
-    prec = float(m.get("teach_precision", 1.0))
+    root = Path(__file__).resolve().parents[1]
+    m_p = root / "reports" / "metrics.json"
+    m = json.loads(m_p.read_text(encoding="utf-8")) if m_p.is_file() else {}
+    sim_p = root / "reports" / "simulation" / "summary.json"
+    sim_summary = json.loads(sim_p.read_text(encoding="utf-8")) if sim_p.is_file() else None
+    n_eval = benchmark_test_size(root)
+    _render_annotated_metrics(
+        annotate_hallucination_metrics(m, sim_summary, n_eval=n_eval),
+        title="Annotated diagnostic and policy benchmarks",
+    )
     cov = float(m.get("teach_coverage", 0.6667))
     probe = float(m.get("probe_rate", 0.1481))
     abst = float(m.get("abstain_rate", 0.1852))
-    ppr = float(m.get("post_probe_resolution_rate", 1.0))
-    c1, c2, c3, c4 = st.columns(4)
-    c1.metric("TEACH Precision", f"{prec:.1%}", "Zero false positives")
-    c2.metric("Direct TEACH", f"{cov:.2%}", f"{abst:.2%} safe abstention")
-    c3.metric("Active EIG Probe", f"{probe:.2%}", f"{ppr:.0%} post-probe resolution")
-    c4.metric("Unresolved Bugs", "-82.9%", "-4.75 sessions (Macro-F1 0.6471)")
     st.caption(
         f"Policy sum: {cov + probe + abst:.1%} (TEACH {cov:.2%} + PROBE {probe:.2%} + ABSTAIN {abst:.2%})"
     )
@@ -1339,16 +1446,19 @@ def hallucination_trap_research():
                 "Case": "1. Collision: 2+3*1-(1-1)=3",
                 "LLM Failure": "Guesses 50/50 B3 vs B4",
                 "BugLens Proof": "AST collision -> PROBE -> >95%",
+                "Provenance": PROVENANCE_DEMO,
             },
             {
                 "Case": "2. Fraction: 1/2+1/3=2/5",
                 "LLM Failure": "Hallucinates praise/steps",
                 "BugLens Proof": "B1_FRAC_ADD -> counterexample",
+                "Provenance": PROVENANCE_DEMO,
             },
             {
                 "Case": "3. Dynamic Practice",
                 "LLM Failure": "Unsolvable or wrong keys",
                 "BugLens Proof": "SymPy equivalence gate",
+                "Provenance": PROVENANCE_DEMO,
             },
         ],
         use_container_width=True,
@@ -1356,24 +1466,8 @@ def hallucination_trap_research():
     )
 
 
-def research():
-    st.title("Research analytics")
-    view = st.radio(
-        "Research study",
-        [
-            "Original simulated study",
-            "Final engineering evaluation",
-            "LLM Hallucination Trap",
-        ],
-        horizontal=True,
-    )
-    if view == "Final engineering evaluation":
-        final_research()
-        return
-    if view == "LLM Hallucination Trap":
-        hallucination_trap_research()
-        return
-    st.caption("Phase 5 · Simulated learner study")
+def _original_simulation_study():
+    st.caption(f"Phase 5 · Simulated learner study · Provenance: {PROVENANCE_SIMULATED}")
     directory = Path(__file__).resolve().parents[1] / "reports" / "simulation"
     try:
         report = json.loads((directory / "summary.json").read_text())
@@ -1389,6 +1483,10 @@ def research():
     st.write(
         "Each group starts with copies of the same learners. Probes use a slot. "
         "Practice and review use the same learning probability in both active groups."
+    )
+    _render_annotated_metrics(
+        annotate_original_simulation_metrics(report, scenario),
+        title="Annotated simulated study benchmarks",
     )
     st.subheader("Targeted versus random same-topic practice")
     for contrast in report["contrasts"]:
@@ -1410,14 +1508,19 @@ def research():
         [
             {
                 "Group": r["group"],
+                "n (learners)": r["learners"],
                 "Pre-test": r["pre_mean"],
                 "Post-test": r["post_mean"],
+                "Post-test 95% CI": format_ci(r.get("ci95", {}).get("post_mean")),
                 "Mean normalized gain": r["gain_mean"],
+                "Gain 95% CI": format_ci(r.get("ci95", {}).get("gain_mean")),
                 "Error recurrence": r["recurrence"],
+                "Recurrence 95% CI": format_ci(r.get("ci95", {}).get("recurrence")),
                 "Median sessions to first resolution": r["median_resolution_session"],
                 "Restricted mean sessions": r["restricted_mean_sessions"],
                 "Initially active": r["initial"],
                 "Censored": r["censored"],
+                "Provenance": PROVENANCE_SIMULATED,
             }
             for r in rows
         ],
@@ -1446,6 +1549,39 @@ def research():
         "These simulations cannot establish educational efficacy. Binary responses approximate "
         "student work. The model omits differences in item difficulty and individual responses "
         "to explanations. The study uses simulated responses and provisional model parameters."
+    )
+
+
+def research():
+    st.title("Research analytics")
+    is_light = s.get("ui_theme") == "Light"
+    st.markdown(
+        f"**Evidence provenance:** "
+        f"{_badge_html(PROVENANCE_LIVE, 'live', is_light=is_light)}"
+        f"{_badge_html(PROVENANCE_DEMO, 'demo', is_light=is_light)}"
+        f"{_badge_html(PROVENANCE_SIMULATED, 'sim', is_light=is_light)}",
+        unsafe_allow_html=True,
+    )
+    view = st.radio(
+        "Research study",
+        [
+            "Original simulated study",
+            "Final engineering evaluation",
+            "LLM Hallucination Trap",
+        ],
+        horizontal=True,
+    )
+    if view == "Final engineering evaluation":
+        final_research()
+    elif view == "LLM Hallucination Trap":
+        hallucination_trap_research()
+    else:
+        _original_simulation_study()
+    st.divider()
+    db, learner, _ = active_memory()
+    _render_annotated_metrics(
+        annotate_live_student_metrics(db.history(learner)),
+        title="Live student session telemetry",
     )
 
 
@@ -1478,19 +1614,19 @@ def _on_ribbon_change():
 
 b_col, m_col, a_col, t_col = st.columns([4.1, 1.25, 1.45, 1.15])
 with m_col.popover("More Views", use_container_width=True):
-    st.caption("**Learning**")
+    st.markdown("**Learning**")
     for _lbl, _pg in [(QUEUE, QUEUE)]:
         if st.button(_lbl, use_container_width=True, key=f"nl_{_lbl}"):
             s["custom_view"] = None
             navigate(_pg)
             st.rerun()
-    st.caption("**Progress & Benchmarks**")
+    st.markdown("**Progress & Benchmarks**")
     for _lbl, _pg in [(RESEARCH, RESEARCH), ("System Benchmarks", "Phase 12 Acceptance")]:
         if st.button(_lbl, use_container_width=True, key=f"np_{_lbl}"):
             s["custom_view"] = None
             navigate(_pg)
             st.rerun()
-    st.caption("**Evaluation & Diagnostics**")
+    st.markdown("**Evaluation & Diagnostics**")
     if st.button(JUDGE, use_container_width=True, key="na_judge"):
         s["custom_view"] = None
         navigate(JUDGE)
@@ -1505,7 +1641,7 @@ with m_col.popover("More Views", use_container_width=True):
             s["custom_view"] = "Admin Console"
             st.rerun()
 with a_col.popover("Account & Role", use_container_width=True):
-    st.caption("Continue your learning journey or switch evaluator role.")
+    st.markdown("Continue your learning journey or switch evaluator role.")
     _ti, _tu = st.tabs(["Sign In", "Student Sign Up"])
     with _ti:
         with st.form("hdr_sign_in_form", border=False):
@@ -1541,8 +1677,6 @@ with a_col.popover("Account & Role", use_container_width=True):
             s["portal_role"] = "Student"
             s["portal_user"] = _uu.strip()
             s["active_profile"] = f"{_uu.strip()} (Student)"
-            st.rerun()
-            s["active_profile"] = f"{_u_up.strip()} ({_g_up})"
             s["custom_view"] = None
             st.rerun()
 if (
@@ -1551,13 +1685,10 @@ if (
     )
     == "Light"
 ):
-    st.markdown(
-        "<style>:root,[data-testid=stAppViewContainer],[data-testid=stMain],[data-testid=stHeader]{--text-color:#0f172a;--background-color:#f8fafc;--secondary-background-color:#ffffff;background:#f8fafc!important;color:#0f172a!important}h1,h2,h3,h4,p,span,label,small,[data-testid=stCaptionContainer],[data-testid=stMetricValue],[data-testid=stMetricLabel]{color:#0f172a!important;opacity:1!important}.st-key-response_card,.st-key-math_canvas,[data-testid=stVerticalBlockBorderWrapper],[data-testid=stExpander],[data-testid=stPopoverBody],[data-testid=stPopoverBody]>div,details,summary{background:#ffffff!important;background-image:none!important;color:#0f172a!important;border-color:#cbd5e1!important}[data-baseweb=button-group],[data-baseweb=button-group]>div,[data-testid=stSegmentedControl],[data-testid=stSegmentedControl]>div{background:#e2e8f0!important;border-color:#cbd5e1!important;border-radius:12px!important}[data-baseweb=button-group] button,[data-testid=stSegmentedControl] button{background:#f8fafc!important;color:#334155!important;border:1px solid #cbd5e1!important;font-weight:600!important}[data-baseweb=button-group] button[aria-checked=true],[data-testid=stSegmentedControl] button[aria-checked=true]{background:#2563eb!important;color:#ffffff!important;border-color:#2563eb!important}[data-baseweb=button-group] button[aria-checked=true] *,[data-testid=stSegmentedControl] button[aria-checked=true] *{color:#ffffff!important}[data-baseweb=tab-list],[data-baseweb=tab-panel],[data-baseweb=tab]{background:transparent!important;color:#0f172a!important}[data-baseweb=tab][aria-selected=true]{color:#2563eb!important;border-bottom-color:#2563eb!important}[data-testid=stMetric],[data-testid=stMetric]>div{background:#ffffff!important;border:1px solid #cbd5e1!important;border-radius:12px!important;padding:10px 14px!important}[data-baseweb=select],[data-baseweb=select]>div,[data-baseweb=select] div,[role=listbox],[role=option]{background:#ffffff!important;color:#0f172a!important;border-color:#cbd5e1!important}[data-baseweb=select] svg{fill:#0f172a!important;color:#0f172a!important}[style*='linear-gradient']:not([data-bl-hero='1']),[style*='radial-gradient']:not([data-bl-hero='1']),[style*='rgba(15'],[style*='rgba(30'],[style*='rgba(10'],[style*='rgba(17'],[style*='#0f172a'],[style*='#1e293b'],[style*='#0b1220'],[style*='#172554'],[style*='#090e1a'],[style*='#0c1428']{background:#ffffff!important;background-image:none!important;color:#0f172a!important;border:1px solid #cbd5e1!important}input,textarea,[data-baseweb=input]>div,[data-baseweb=base-input]{background:#ffffff!important;color:#0f172a!important;border-color:#cbd5e1!important}[data-testid=stBaseButton-secondary],.stButton>button,[data-testid=stPopover] button{background:#ffffff!important;color:#0f172a!important;border:1px solid #cbd5e1!important}[data-testid=stBaseButton-primary],[data-testid=stBaseButton-primary] *{background:#2563eb!important;color:#ffffff!important;border:none!important}[data-testid=stAlert]{background:#eff6ff!important;border:1px solid #93c5fd!important}[data-bl-hero='1']{background:linear-gradient(135deg,#1e3a8a 0%,#1d4ed8 55%,#0f172a 100%)!important}[data-bl-hero='1'],[data-bl-hero='1'] *{color:#f8fafc!important}</style>",
-        unsafe_allow_html=True,
-    )
+    st.markdown('<div id="bl-theme-light" hidden></div>', unsafe_allow_html=True)
 with b_col:
     st.markdown(
-        f'<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><span style="font-size:1.55rem;font-weight:800">BugLens</span><span style="font-size:.72rem;padding:3px 10px;border-radius:999px;background:rgba(56,189,248,.14);border:1px solid rgba(56,189,248,.35);color:#0284c7;font-weight:700">GRADES 6–8 MATH TUTOR</span><span style="font-size:.74rem;padding:3px 10px;border-radius:999px;background:rgba(16,185,129,0.24);border:1px solid rgba(52,211,153,0.55);color:#ecfdf5;font-weight:700">{s.get("active_profile", "Guest Student")}</span></div>',
+        f'<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><span style="font-size:1.55rem;font-weight:800">BugLens</span><span class="bl-pill-brand">GRADES 6–8 MATH TUTOR</span><span class="bl-pill-role">{s.get("active_profile", "Guest Student")}</span></div>',
         unsafe_allow_html=True,
     )
 st.segmented_control(
@@ -1627,7 +1758,7 @@ def _build_dynamic_canvas_html(state_obj) -> str:
         f'<button onclick="setStep(2)" style="background:rgba(6,78,59,.55);color:#6ee7b7;border:1px solid rgba(52,211,153,.4);border-radius:999px;padding:4px 11px;font-size:11px;cursor:pointer">{tot}/{lcd}</button>'
         f'<button onclick="triggerTrap()" style="background:rgba(127,29,29,.45);color:#fca5a5;border:1px solid rgba(248,113,113,.38);border-radius:999px;padding:4px 11px;font-size:11px;cursor:pointer">Try common mistake ({tn}/{td})</button>'
         '</div><div style="display:flex;align-items:center;gap:8px;flex:1;min-width:180px;justify-content:flex-end"><input id="scrub" type="range" min="0" max="2" value="0" oninput="setStep(Number(this.value))" style="width:90px;accent-color:#38bdf8;cursor:pointer"><span id="msg" style="font-size:11px;color:#94a3b8">Tap + to match denominators</span></div></div></div>'
-        "<style>.tile{cursor:pointer;background:rgba(15,23,42,.88);border:1px solid rgba(56,189,248,.4);padding:6px 14px;border-radius:10px;text-align:center;font-weight:700;font-size:16px;transition:transform .16s,border-color .16s}.tile:hover{transform:translateY(-2px) scale(1.04);border-color:#38bdf8}@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}.shake{animation:shake .3s ease}</style>"
+        "<style>.tile{cursor:pointer;background:rgba(15,23,42,.88);border:1px solid rgba(56,189,248,.4);padding:6px 14px;border-radius:10px;text-align:center;font-weight:700;font-size:16px;transition:transform .16s,border-color .16s}.tile:hover{transform:translateY(-2px) scale(1.04);border-color:#38bdf8}.tile:focus-visible,button:focus-visible{outline:3px solid #38bdf8;outline-offset:2px}@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}.shake{animation:shake .3s ease}@media (prefers-reduced-motion:reduce){.tile,.shake{animation:none!important;transition:none!important}}</style>"
         f"<script>const steps=[{{h:{s1!r},m:'Tap + to convert into common {lcd}ths',b:'Step 1 of 3'}},{{h:{s2!r},m:'Tap + to combine numerators over {lcd}',b:'Step 2 of 3'}},{{h:{s3!r},m:'Verified: {n1}/{lcd} + {n2}/{lcd} = {tot}/{lcd}',b:'Solved'}}];"
         f"function setStep(i){{document.getElementById('scrub').value=i;const s=document.getElementById('stage');s.classList.remove('shake');s.innerHTML=steps[i].h;document.getElementById('msg').textContent=steps[i].m;document.getElementById('badge').textContent=steps[i].b;}}"
         f"function triggerTrap(){{const s=document.getElementById('stage');s.classList.remove('shake');void s.offsetWidth;s.classList.add('shake');s.innerHTML={trap!r};document.getElementById('msg').textContent='Bug Caught (Add-Num-Denom): {tn}/{td} != {tot}/{lcd}';document.getElementById('badge').textContent='Bug Caught';}}setStep(0);</script>"
@@ -1648,7 +1779,7 @@ def _render_mastery_rings(skills: list[tuple[str, int, str]]) -> None:
             f'<circle cx="42" cy="42" r="35" fill="none" stroke="rgba(148,163,184,.22)" stroke-width="7"/>'
             f'<circle class="bl-ring-prog" cx="42" cy="42" r="35" fill="none" stroke="{color}" stroke-width="7" stroke-linecap="round" stroke-dasharray="220" stroke-dashoffset="{off}" transform="rotate(-90 42 42)"/>'
             f'<text x="42" y="47" text-anchor="middle" fill="{fg}" font-size="15" font-weight="700">{pct}%</text></svg>'
-            f'<div style="font-size:.78rem;font-weight:600;color:{sub}">{label}</div></div>'
+            f'<div style="font-size:max(14px,0.875rem);font-weight:600;color:{sub}">{label}</div></div>'
         )
     st.markdown(
         '<div style="display:flex;gap:12px;flex-wrap:wrap;margin:10px 0 16px 0">'
@@ -1670,7 +1801,7 @@ if _is_overview and _hub_state.get("announcements"):
         _b_sub = "#2563eb" if s.get("ui_theme") == "Light" else "#93c5fd"
         _c_msg, _c_x = st.columns([14, 1])
         _c_msg.markdown(
-            f'<div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;background:{_b_bg};border:1px solid rgba(59,130,246,0.45);border-radius:10px;padding:8px 14px;font-size:0.84rem;color:{_b_fg}"><span><b>{_title}:</b> {_la.get("body", "")}</span><span style="font-size:0.75rem;color:{_b_sub};font-weight:600">Posted by {_la.get("author", "Mentor")}</span></div>',
+            f'<div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;background:{_b_bg};border:1px solid rgba(59,130,246,0.45);border-radius:10px;padding:8px 14px;font-size:max(14px,0.875rem);color:{_b_fg}"><span><b>{_title}:</b> {_la.get("body", "")}</span><span style="font-size:max(14px,0.875rem);color:{_b_sub};font-weight:600">Posted by {_la.get("author", "Mentor")}</span></div>',
             unsafe_allow_html=True,
         )
         if _c_x.button("✕", key=f"dismiss_ann_{_title}", help="Dismiss announcement"):
@@ -1802,44 +1933,8 @@ if s.get("custom_view") == _ADMIN_KEY:
         else:
             st.info("No registered student profiles yet.")
     st.stop()
-    if _pick in (_MENTOR_KEY, _ADMIN_KEY) or s.get("page") not in _CORE_PAGES:
-        s["custom_view"] = _pick
-    elif _pick:
-        s["custom_view"] = None
-        navigate(_pick)
 
 
-import json as _json
-
-_HUB_PATH = Path("data/classroom_hub.json")
-
-
-def _load_hub() -> dict:
-    if _HUB_PATH.is_file():
-        try:
-            return _json.loads(_HUB_PATH.read_text(encoding="utf-8"))
-        except Exception:
-            pass
-    return {
-        "announcements": [
-            {
-                "title": "Welcome to BugLens Class",
-                "body": "Try Fraction Addition first and check Reasoning Review if you get stuck.",
-                "author": "Prof. Sharma",
-            }
-        ],
-        "custom_questions": [],
-    }
-
-
-def _save_hub(data: dict) -> None:
-    if s.get("custom_view") or s.get("page", OVERVIEW) != OVERVIEW:
-        return
-    _HUB_PATH.parent.mkdir(parents=True, exist_ok=True)
-    _HUB_PATH.write_text(_json.dumps(data, indent=2), encoding="utf-8")
-
-
-_hub_state = _load_hub()
 st.markdown(
     '<div id="buglens-nav"></div><style>div:has(#buglens-nav) + div, .stElementContainer:has(#buglens-nav) + .stElementContainer{display:none!important}</style>',
     unsafe_allow_html=True,

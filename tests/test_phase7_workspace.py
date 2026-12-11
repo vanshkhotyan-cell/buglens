@@ -46,7 +46,7 @@ def test_navigation_and_empty_state(ui):
     assert len(ui.table[0].value) == 5
     assert any("No learning events" in msg.value for msg in ui.info)
     route(ui, "Review Queue")
-    assert "No families" in ui.info[0].value
+    assert any("due for retention review" in msg.value for msg in ui.markdown)
 
 
 def test_metric_denominator():
@@ -73,17 +73,19 @@ def test_review_advances_and_updates_only_this_learner(ui, tmp_path):
         db.observe(learner, "previous", family, family, "bug")
         db.observe(learner, "previous", family, family, "correct", kind="practice", completed=True)
     route(ui, "Overview")
-    ui.text_input[0].set_value(learner).run()
+    ui.text_input(key="resume_learner_id").set_value(learner).run()
     click(ui, "Resume profile")
     assert [m.value for m in ui.metric] == ["2", "2", "100.0%", "2"]
     click(ui, "Recommended next activity · Review Queue")
     session = ui.session_state["memory_session"]
     for item in review_queue(db, learner, session):
         assert ui.subheader[0].value.endswith(item.family)
-        ui.text_input[0].set_value(str(ui.session_state["live_review_item"].example.value)).run()
+        next(t for t in ui.text_input if t.label == "Review answer").set_value(
+            str(ui.session_state["live_review_item"].example.value)
+        ).run()
         click(ui, "Submit review")
         ui.run()
-    assert any("No families" in msg.value for msg in ui.info)
+    assert any("due for retention review" in msg.value for msg in ui.markdown)
     route(ui, "My Progress")
     assert len(ui.dataframe[1].value) == 2
     assert set(ui.dataframe[1].value["Evidence"]) == {"correct"}

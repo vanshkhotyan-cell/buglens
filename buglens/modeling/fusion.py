@@ -178,7 +178,6 @@ def expected_info_gain_bits(
 
     for c in range(5):
         matched_outcomes = [o for o, bugs in enumerate(outcome_bug_map) if c in bugs]
-        unmatched_outcomes = [o for o, bugs in enumerate(outcome_bug_map) if c not in bugs]
         other_outcomes_c = [o for o, bugs in enumerate(outcome_bug_map) if len(bugs) == 0]
         if matched_outcomes:
             for o in matched_outcomes:

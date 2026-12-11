@@ -111,7 +111,7 @@ def test_artifacts_reproducible_and_isolated(tmp_path, monkeypatch):
 def test_dashboard(monkeypatch, tmp_path):
     app_path = Path(sim.ROOT / "app" / "streamlit_app.py")
     app = AppTest.from_file(str(app_path)).run()
-    app.radio(key="page").set_value("Research analytics").run()
+    app.radio(key="page").set_value("Research Analytics").run()
     assert not app.exception and len(app.dataframe[0].value) == 3
     assert len(app.image) == 3
     app.selectbox[0].select_index(1).run()

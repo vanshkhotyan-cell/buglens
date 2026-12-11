@@ -3,9 +3,9 @@ from __future__ import annotations
 import os
 from typing import Any
 
+from fastapi import FastAPI, HTTPException
 import mlflow
 import mlflow.pyfunc
-from fastapi import FastAPI, HTTPException
 from mlflow.tracking import MlflowClient
 from pydantic import BaseModel
 

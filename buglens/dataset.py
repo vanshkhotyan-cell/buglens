@@ -1,8 +1,8 @@
 from __future__ import annotations
 
 import hashlib
-import re
 from pathlib import Path
+import re
 
 import numpy as np
 import pandas as pd
@@ -182,8 +182,8 @@ def group_split_train_cal_test(
         raise ValueError("Need at least 3 distinct groups to split into train, cal, and test.")
     rng = np.random.default_rng(seed)
     shuffled = rng.permutation(groups)
-    n_test = max(1, int(round(len(shuffled) * test_size)))
-    n_cal = max(1, int(round(len(shuffled) * cal_size)))
+    n_test = max(1, round(len(shuffled) * test_size))
+    n_cal = max(1, round(len(shuffled) * cal_size))
     test_groups = set(shuffled[:n_test])
     cal_groups = set(shuffled[n_test : n_test + n_cal])
     train_groups = set(shuffled[n_test + n_cal :])
