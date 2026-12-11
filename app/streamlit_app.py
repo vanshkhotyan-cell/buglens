@@ -1,6 +1,7 @@
 """BugLens student workspace. All drafts and handoffs belong to one browser session."""
 
 from __future__ import annotations
+import re
 
 from collections import Counter
 from io import BytesIO
@@ -1484,13 +1485,18 @@ with a_col.popover("Account & Role", use_container_width=True):
     st.caption("Continue your learning journey or switch evaluator role.")
     _ti, _tu = st.tabs(["Sign In", "Student Sign Up"])
     with _ti:
-        _ri = st.selectbox("Role", ["Student", "Mentor / Teacher", "Admin"], key="hr_in")
-        _ui = st.text_input("Name or Roll ID", value=s.get("portal_user", ""), key="hu_in")
-        _pi = st.text_input("Passcode", type="password", key="hp_in") if _ri != "Student" else ""
-        if st.button("Continue ->", type="primary", use_container_width=True, key="hb_in"):
+        with st.form("hdr_sign_in_form", border=False):
+            _ri = st.selectbox("Role", ["Student", "Mentor / Teacher", "Admin"], key="hr_in")
+            _ui = st.text_input("Name or Roll ID", value=s.get("portal_user", ""), key="hu_in")
+            _pi = st.text_input(
+                "Passcode", type="password", placeholder="Required for Mentor / Admin", key="hp_in"
+            )
+            _go = st.form_submit_button("Continue ->", type="primary", use_container_width=True)
+        if _go:
             _cu = (_ui or "").strip() or "Guest Student"
-            _mo = bool(_pi) and _pi == os.getenv("BUGLENS_MENTOR_CODE", "buglens-mentor")
-            _ao = bool(_pi) and _pi == os.getenv("BUGLENS_ADMIN_CODE", "buglens-admin")
+            _pv = (_pi or "").strip()
+            _mo = bool(_pv) and _pv == os.getenv("BUGLENS_MENTOR_CODE", "buglens-mentor")
+            _ao = bool(_pv) and _pv == os.getenv("BUGLENS_ADMIN_CODE", "buglens-admin")
             if (_ri == "Mentor / Teacher" and not _mo) or (_ri == "Admin" and not _ao):
                 st.error("Invalid evaluator passcode.")
             else:
@@ -1498,9 +1504,9 @@ with a_col.popover("Account & Role", use_container_width=True):
                 s["portal_user"] = _cu
                 s["active_profile"] = f"{_cu} ({_ri})"
                 s["custom_view"] = (
-                    "Mentor Hub"
+                    _MENTOR_KEY
                     if _ri == "Mentor / Teacher"
-                    else ("Admin Console" if _ri == "Admin" else None)
+                    else (_ADMIN_KEY if _ri == "Admin" else None)
                 )
                 st.rerun()
     with _tu:

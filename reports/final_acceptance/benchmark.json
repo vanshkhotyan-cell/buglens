@@ -3,33 +3,33 @@
   "platform": "Windows-11-10.0.26300-SP0",
   "streamlit": "1.67.0",
   "timing": "median of five in-process calls; AppTest startup includes first page render",
-  "startup_ms": 1897.972299997491,
-  "scaled_square_verify_ms": 1.844799997343216,
+  "startup_ms": 1507.652300002519,
+  "scaled_square_verify_ms": 1.1281999904895201,
   "profile_timings": [
     {
       "events": 100,
-      "history_read_ms": 1.113199999963399,
-      "band_replay_ms": 0.019999999494757503,
-      "dashboard_summary_ms": 0.24119999943650328,
-      "review_queue_ms": 0.5130999998073094
+      "history_read_ms": 0.7799999875715002,
+      "band_replay_ms": 0.01270000939257443,
+      "dashboard_summary_ms": 0.16160000814124942,
+      "review_queue_ms": 0.3156000020680949
     },
     {
       "events": 1000,
-      "history_read_ms": 10.466399999131681,
-      "band_replay_ms": 0.24900000062189065,
-      "dashboard_summary_ms": 2.886999998736428,
-      "review_queue_ms": 0.49249999938183464
+      "history_read_ms": 6.813099986175075,
+      "band_replay_ms": 0.11709998943842947,
+      "dashboard_summary_ms": 1.4086000010138378,
+      "review_queue_ms": 0.5969999911030754
     },
     {
       "events": 5000,
-      "history_read_ms": 56.51370000123279,
-      "band_replay_ms": 0.9726999996928498,
-      "dashboard_summary_ms": 12.20879999891622,
-      "review_queue_ms": 0.5048999992141034
+      "history_read_ms": 36.85750000295229,
+      "band_replay_ms": 0.9476999985054135,
+      "dashboard_summary_ms": 9.71410000056494,
+      "review_queue_ms": 0.33489998895674944
     }
   ],
   "generator_seed": 8100,
   "requests_per_cell": 100,
   "baseline_sha256": "9c16774428feb42ee99da565afe894f29e55bdbbd51a7094fa305bc0d784a37a",
-  "comparison_sha256": "4680b586db85d800f41d33a51bbe261e54ad750c611d95e7c026efb094fcb9bd"
+  "comparison_sha256": "80dc438b51fcb140c2a87abaff60d8342fdb721e0f816caa4d3e0fee216eb661"
 }
