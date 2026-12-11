@@ -323,8 +323,17 @@ textarea,
 }
 
 /* bl-canvas-bind */
-.stApp, [data-testid="stAppViewContainer"] {
-  background: var(--bl-bg-gradient, var(--bl-bg)) !important;
+html, body, .stApp, [data-testid="stAppViewContainer"], [data-testid="stMain"] {
+  background-color: #0c1020 !important;
+  background-image: var(--bl-bg-gradient) !important;
+  color: var(--bl-text) !important;
+}
+:root:has(#bl-theme-light) body,
+:root:has(#bl-theme-light) .stApp,
+:root:has(#bl-theme-light) [data-testid="stAppViewContainer"],
+:root:has(#bl-theme-light) [data-testid="stMain"] {
+  background-color: #f8fafc !important;
+  background-image: var(--bl-bg-gradient) !important;
   color: var(--bl-text) !important;
 }
 [data-testid="stHeader"] {
