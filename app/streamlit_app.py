@@ -379,6 +379,19 @@ def confirmed():
 def review():
     st.title(EVIDENCE)
     if not confirmed():
+        if st.button(
+            "Load sample fraction mistake (2/3 + 1/4 → 3/7)", type="primary", key="ev_load_sample"
+        ):
+            _sq, _sa = "2/3 + 1/4", "3/7"
+            _reps, _bank, _msg = replay_attempt(_sq, _sa)
+            s["submission"] = {
+                "question": _sq,
+                "latex": r"\frac{2}{3} + \frac{1}{4}",
+                "attempt": _sa,
+            }
+            s["replay_outputs"], s["probe_bank"], s["replay_message"] = _reps, _bank, _msg
+            s["diagnosis"] = diagnose(_reps, _bank).decision if _reps else None
+            st.rerun()
         return
     s.evidence_viewed = True
     sub = s.submission
