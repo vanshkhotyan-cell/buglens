@@ -1456,13 +1456,13 @@ def _on_ribbon_change():
 b_col, m_col, a_col, t_col = st.columns([4.1, 1.25, 1.45, 1.15])
 with m_col.popover("More Views", use_container_width=True):
     st.caption("**Learning**")
-    for _lbl, _pg in [(EVIDENCE, EVIDENCE), (QUEUE, QUEUE)]:
+    for _lbl, _pg in [(QUEUE, QUEUE)]:
         if st.button(_lbl, use_container_width=True, key=f"nl_{_lbl}"):
             s["custom_view"] = None
             navigate(_pg)
             st.rerun()
     st.caption("**Progress & Benchmarks**")
-    for _lbl, _pg in [(RESEARCH, RESEARCH), ("Phase 12 Acceptance", "Phase 12 Acceptance")]:
+    for _lbl, _pg in [(RESEARCH, RESEARCH), ("System Benchmarks", "Phase 12 Acceptance")]:
         if st.button(_lbl, use_container_width=True, key=f"np_{_lbl}"):
             s["custom_view"] = None
             navigate(_pg)
@@ -1534,7 +1534,7 @@ if (
     )
 with b_col:
     st.markdown(
-        f'<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><span style="font-size:1.55rem;font-weight:800">BugLens</span><span style="font-size:.72rem;padding:3px 10px;border-radius:999px;background:rgba(56,189,248,.14);border:1px solid rgba(56,189,248,.35);color:#0284c7;font-weight:700">NEURO-SYMBOLIC IDE</span><span style="font-size:.74rem;padding:3px 10px;border-radius:999px;background:rgba(16,185,129,.14);border:1px solid rgba(16,185,129,.35);color:#059669;font-weight:700">{s.get("active_profile", "Guest Student")}</span></div>',
+        f'<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><span style="font-size:1.55rem;font-weight:800">BugLens</span><span style="font-size:.72rem;padding:3px 10px;border-radius:999px;background:rgba(56,189,248,.14);border:1px solid rgba(56,189,248,.35);color:#0284c7;font-weight:700">GRADES 6–8 MATH TUTOR</span><span style="font-size:.74rem;padding:3px 10px;border-radius:999px;background:rgba(16,185,129,0.24);border:1px solid rgba(52,211,153,0.55);color:#ecfdf5;font-weight:700">{s.get("active_profile", "Guest Student")}</span></div>',
         unsafe_allow_html=True,
     )
 st.segmented_control(
