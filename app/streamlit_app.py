@@ -742,7 +742,7 @@ def judge():
     st.divider()
     st.markdown("### Contract Demonstration & Audit Fixture")
     if "demo_case" not in s:
-        s.demo_case = s.get("active_case") or next(iter(CASES), "Off")
+        s.demo_case = s.get("active_case") or "Ambiguous working"
     case = st.selectbox("Verification case", ["Off", *CASES], key="demo_case")
     if case == "Off":
         s.pop("demo_result", None)
