@@ -738,7 +738,7 @@ def judge():
     st.divider()
     st.markdown("### Contract Demonstration & Audit Fixture")
     if "demo_case" not in s:
-        s.demo_case = s.get("active_case", "Off")
+        s.demo_case = s.get("active_case") or next(iter(CASES), "Off")
     case = st.selectbox("Verification case", ["Off", *CASES], key="demo_case")
     if case == "Off":
         s.pop("demo_result", None)
@@ -753,7 +753,7 @@ def judge():
     with e1.container(border=True):
         st.markdown("**1. Input & Student Response**")
         st.latex(question)
-        st.write(f"Scripted answer: `{answer}`")
+        st.write(f"Student answer: `{answer}`")
     with e2.container(border=True):
         st.markdown("**2. Symbolic Rule Evidence**")
         for r in replays:
