@@ -32,8 +32,12 @@ from buglens.pedagogy.practice_provider import issue_item
 from buglens.pedagogy.question_identity import fingerprint
 from buglens.pedagogy.remediation import FAMILIES, build_lesson
 from buglens.pedagogy.review_queue import classify, review_queue
+from ui_copy import bug_label, fmt_ist, fmt_num
 
 st.set_page_config(page_title="BugLens · InferenceX", page_icon="🔍", layout="wide")
+st.markdown(
+    f"<style>{Path('app/ui_theme.css').read_text(encoding='utf-8')}</style>", unsafe_allow_html=True
+)
 st.markdown(
     '<style>[data-testid="stToolbar"], [data-testid="stDeployButton"], #MainMenu {visibility: hidden !important; display: none !important;}</style>',
     unsafe_allow_html=True,
