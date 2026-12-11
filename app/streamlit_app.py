@@ -285,6 +285,8 @@ def workspace():
             label_visibility="collapsed",
             placeholder="For live diagnosis, enter a final number, fraction or expanded polynomial.",
         ).strip()
+        if (attempt or "").strip():
+            st.caption(f"Parsed preview: `{_math_text(attempt)}`")
         if attempt:
             st.caption("Attempt preview")
             st.code(attempt, language=None, wrap_lines=True)
@@ -583,7 +585,6 @@ def practice():
                 st.caption(f"Blue: {_a}/{_d} · Orange: {_b}/{_d} · Unit: 1/{_d}")
             else:
                 st.info("Identify the shared unit or structural rule before combining terms.")
-        st.write(s.practice_family.reflection)
         with st.container(border=True, key="response_card"):
             st.markdown("**Step 1 · Mathematical Answer**")
             answer = field(
@@ -596,6 +597,7 @@ def practice():
                 placeholder="e.g., 7/8",
             )
             st.markdown("**Step 2 · Explain Your Reasoning**")
+            st.write(s.practice_family.reflection)
             explanation = field(
                 st.text_area,
                 "Self-explanation (required)",
