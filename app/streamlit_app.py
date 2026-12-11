@@ -237,9 +237,11 @@ def workspace():
                     st.warning(res.uncertainty_note)
                 sq = st.text_input("Scanned question", value=res.question, key="sq_prev")
                 sa = st.text_input("Scanned attempt", value=res.attempt, key="sa_prev")
-                if st.button("Apply Scanned Text", type="primary", key="apply_scan"):
+
+                def _apply_scanned_text():
                     invalidate()
-                    q_clean, a_clean = sq.strip(), sa.strip()
+                    q_clean = str(s.get("sq_prev", sq)).strip()
+                    a_clean = str(s.get("sa_prev", sa)).strip()
                     s["source"] = "Type Your Own Question"
                     s["input_source"] = "Type Your Own Question"
                     s["template"] = "Free entry"
@@ -248,7 +250,13 @@ def workspace():
                     s["input_custom"] = q_clean
                     s["attempt"] = a_clean
                     s["input_attempt"] = a_clean
-                    st.rerun()
+
+                st.button(
+                    "Apply Scanned Text",
+                    type="primary",
+                    key="apply_scan",
+                    on_click=_apply_scanned_text,
+                )
             prompt, raw, latex = "Scan or upload a math problem above.", "", None
         else:
             topic = field(
