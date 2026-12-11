@@ -67,7 +67,7 @@ def test_console_demo_isolation_and_reset():
     app.selectbox(key="demo_case").set_value("Ambiguous working").run()
     assert "diagnosis" not in app.session_state
     click(app, "Other response")
-    app.radio(key="page").set_value("Reasoning review").run()
+    app.radio(key="page").set_value("Reasoning Review").run()
     app.radio(key="page").set_value("Judge Console").run()
     result = app.session_state["demo_result"]
     assert len(result.history) == 1
@@ -77,16 +77,17 @@ def test_console_demo_isolation_and_reset():
     assert any("Targeted practice" in c.value for c in app.caption)
     app.selectbox(key="demo_case").set_value("Unmatched response").run()
     assert next(m for m in app.metric if m.label == "Selected policy").value == "ABSTAIN"
-    app.radio(key="page").set_value("Mathematical workspace").run()
-    app.text_area(key="input_attempt").set_value("changed").run()
+    app.radio(key="page").set_value("AI Tutor").run()
+    app.text_input(key="input_attempt").set_value("changed").run()
     assert "demo_result" not in app.session_state and "diagnosis" not in app.session_state
 
 
 def test_live_probe_handoff_and_invalidation():
     app = AppTest.from_file(str(APP)).run()
+    app.radio(key="page").set_value("AI Tutor").run()
     app.radio(key="input_source").set_value("Type Your Own Question").run()
     app.text_input(key="input_custom").set_value("2+3*1-(1-1)").run()
-    app.text_area(key="input_attempt").set_value("3").run()
+    app.text_input(key="input_attempt").set_value("3").run()
     click(app, "Confirm question and attempt")
     click(app, "Open reasoning review")
     assert app.session_state["diagnosis"].action == "PROBE"
@@ -94,8 +95,8 @@ def test_live_probe_handoff_and_invalidation():
     assert app.session_state["diagnosis"].action == "ABSTAIN"
     app.run()
     assert len(app.session_state["assessment"].history) == 1
-    app.radio(key="page").set_value("Mathematical workspace").run()
-    app.text_area(key="input_attempt").set_value("new").run()
+    app.radio(key="page").set_value("AI Tutor").run()
+    app.text_input(key="input_attempt").set_value("new").run()
     assert all(
         k not in app.session_state
         for k in ("replay_outputs", "diagnosis", "probe_bank", "assessment")
@@ -104,9 +105,10 @@ def test_live_probe_handoff_and_invalidation():
 
 def test_coverage_event_once_without_raw_text(caplog):
     app = AppTest.from_file(str(APP)).run()
+    app.radio(key="page").set_value("AI Tutor").run()
     app.radio(key="input_source").set_value("Type Your Own Question").run()
     app.text_input(key="input_custom").set_value("private question").run()
-    app.text_area(key="input_attempt").set_value("private answer").run()
+    app.text_input(key="input_attempt").set_value("private answer").run()
     click(app, "Confirm question and attempt")
     app.run()
     click(app, "Open reasoning review")

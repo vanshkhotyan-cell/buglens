@@ -226,7 +226,7 @@ def run_evaluate(
                 )
                 mlflow.log_artifact(str(out_path))
             print("Logged Step 3 metrics to DagsHub MLflow!")
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001 — optional remote MLflow tracking must never fail offline runs
             print(f"Skipping remote MLflow upload ({exc}); local reports/metrics.json saved.")
 
     return report

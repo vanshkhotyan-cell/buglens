@@ -1,10 +1,8 @@
 from fractions import Fraction
 
-from .ast import Num, Var, Neg, BinOp, Frac, EqNode
+from ..schemas import BugID, CompositeReplayOutput, ReplayOutput
+from .ast import BinOp, EqNode, Frac, Neg, Num, Var
 from .render import render_ast_latex
-
-from ..schemas import BugID, ReplayOutput, CompositeReplayOutput
-
 
 # ==========================================
 # HELPER FUNCTIONS

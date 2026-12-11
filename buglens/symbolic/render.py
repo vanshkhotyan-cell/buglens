@@ -1,4 +1,4 @@
-from .ast import Num, Var, Neg, BinOp, Frac, EqNode
+from .ast import BinOp, EqNode, Frac, Neg, Num, Var
 
 
 def get_precedence(node):
@@ -38,10 +38,7 @@ def render_child(node, parent_op, side):
     need_brackets = child_precedence < parent_precedence
 
     if child_precedence == parent_precedence:
-        if parent_op == "-" and side == "right":
-            need_brackets = True
-
-        elif parent_op == "**" and side == "left":
+        if (parent_op == "-" and side == "right") or (parent_op == "**" and side == "left"):
             need_brackets = True
 
         elif parent_op in ("+", "-") and side == "right":

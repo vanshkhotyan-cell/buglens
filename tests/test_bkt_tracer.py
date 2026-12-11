@@ -74,8 +74,8 @@ def test_streamlit_memory_reruns_and_isolated_demo(tmp_path, monkeypatch):
     click("Load demonstration history")
     ui.run()
     assert not db.history(learner)
-    ui.radio(key="page").set_value("Mathematical workspace").run()
-    ui.text_area(key="input_attempt").set_value("3/7").run()
+    ui.radio(key="page").set_value("AI Tutor").run()
+    ui.text_input(key="input_attempt").set_value("5/5").run()
     click("Confirm question and attempt")
     assert ui.session_state["diagnosis"].target_bug == F
     click("Open reasoning review")
@@ -84,7 +84,7 @@ def test_streamlit_memory_reruns_and_isolated_demo(tmp_path, monkeypatch):
         str(ui.session_state["practice_item"].example.value)
     ).run()
     ui.text_area(key="input_explanation").set_value("I used tenths").run()
-    click("Save practice response")
+    click("Verify & Save Practice Response ->")
     ui.run()
     assert [e["kind"] for e in db.history(learner)] == ["learn", "practice", "diagnostic"]
     assert len(db.sessions(learner)) == 1
@@ -94,7 +94,7 @@ def test_streamlit_memory_reruns_and_isolated_demo(tmp_path, monkeypatch):
         str(Path(__file__).resolve().parents[1] / "app/streamlit_app.py")
     ).run()
     resumed.radio(key="page").set_value("Overview").run()
-    resumed.text_input[0].set_value(learner).run()
+    resumed.text_input(key="resume_learner_id").set_value(learner).run()
     next(b for b in resumed.button if b.label == "Resume profile").click().run()
     resumed.run()
     assert len(db.sessions(learner)) == 2

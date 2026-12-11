@@ -4,10 +4,12 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 import io
-from pathlib import Path
+import logging
 import re
 
 from PIL import Image, ImageOps
+
+logger = logging.getLogger(__name__)
 
 
 @dataclass(frozen=True)
@@ -17,6 +19,8 @@ class ScanResult:
     raw_text: str
     backend: str
     confidence: float
+    confidence_kind: str = "uncalibrated"
+    uncertainty_note: str = ""
 
 
 _UNICODE_REPLACEMENTS = {
@@ -75,7 +79,7 @@ def split_question_and_attempt(raw_text: str) -> tuple[str, str]:
     return single, ""
 
 
-def _run_optional_ocr(image: Image.Image) -> tuple[str, str, float]:
+def _run_optional_ocr(image: Image.Image) -> tuple[str, str, float, str, str]:
     """Try lightweight local OCR engines in order without hard failing if absent."""
     try:
         import pytesseract  # type: ignore
@@ -83,24 +87,49 @@ def _run_optional_ocr(image: Image.Image) -> tuple[str, str, float]:
         gray = ImageOps.autocontrast(ImageOps.grayscale(image))
         txt = pytesseract.image_to_string(gray, config="--psm 6")
         if txt and txt.strip():
-            return txt.strip(), "tesseract-local", 0.88
-    except Exception:
-        pass
+            return (
+                txt.strip(),
+                "tesseract-local",
+                0.88,
+                "uncalibrated-default",
+                "Backend fixed default (not per-character OCR certainty); verify symbols before applying.",
+            )
+    except (ImportError, OSError, RuntimeError, ValueError, TypeError) as exc:
+        logger.debug("Optional pytesseract OCR unavailable: %s", exc)
 
     try:
-        from rapidocr_onnxruntime import RapidOCR  # type: ignore
         import numpy as np
+        from rapidocr_onnxruntime import RapidOCR  # type: ignore
 
         engine = RapidOCR()
         result, _ = engine(np.array(image.convert("RGB")))
         if result:
             txt = "\n".join(item for item in result if len(item) >= 2)
             if txt.strip():
-                return txt.strip(), "rapidocr-onnx", 0.91
-    except Exception:
-        pass
+                return (
+                    txt.strip(),
+                    "rapidocr-onnx",
+                    0.91,
+                    "uncalibrated-default",
+                    "Backend fixed default (not per-character OCR certainty); verify symbols before applying.",
+                )
+    except (ImportError, OSError, RuntimeError, ValueError, TypeError) as exc:
+        logger.debug("Optional RapidOCR unavailable: %s", exc)
 
-    return "", "manual-verify-ready", 0.0
+    return (
+        "",
+        "manual-verify-ready",
+        0.0,
+        "no-ocr-extracted",
+        "No local OCR engine extracted text; enter or verify question and attempt manually.",
+    )
+
+
+def format_scan_confidence(result: ScanResult) -> str:
+    """Return an honest summary label distinguishing real scores from placeholders."""
+    if result.confidence <= 0.0:
+        return f"0% ({result.confidence_kind})"
+    return f"{result.confidence:.0%} ({result.confidence_kind})"
 
 
 def scan_math_image(image_bytes: bytes, filename: str = "") -> ScanResult:
@@ -108,7 +137,7 @@ def scan_math_image(image_bytes: bytes, filename: str = "") -> ScanResult:
     img = Image.open(io.BytesIO(image_bytes))
     img = ImageOps.exif_transpose(img)
 
-    raw_text, backend, conf = _run_optional_ocr(img)
+    raw_text, backend, conf, conf_kind, note = _run_optional_ocr(img)
     if not raw_text and filename:
         stem = filename.rsplit(".", 1)[0].replace("_", " ")
         candidate = re.sub(r"(?i)^(scan|img|photo|question|capture)[\s\-_]*", "", stem).strip()
@@ -116,6 +145,11 @@ def scan_math_image(image_bytes: bytes, filename: str = "") -> ScanResult:
             raw_text = candidate
             backend = "filename-hint"
             conf = 0.72
+            conf_kind = "filename-heuristic"
+            note = (
+                "Heuristic filename parse only (no visual OCR ran); "
+                "verify the extracted question and attempt before applying."
+            )
 
     q, a = split_question_and_attempt(raw_text)
     return ScanResult(
@@ -124,4 +158,6 @@ def scan_math_image(image_bytes: bytes, filename: str = "") -> ScanResult:
         raw_text=raw_text,
         backend=backend,
         confidence=conf,
+        confidence_kind=conf_kind,
+        uncertainty_note=note,
     )

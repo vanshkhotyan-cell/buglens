@@ -3,13 +3,12 @@ import random
 
 import sympy as sp
 
-from .ast import Num, Var, Neg, BinOp, Frac, EqNode
-from .parser import parse
-from .scope import scope_gate
+from ..schemas import EquivalenceStatus, VerificationResult, VerifiedCandidate
+from .ast import BinOp, EqNode, Frac, Neg, Num, Var
 from .operators import OPERATORS
+from .parser import parse
 from .render import render_ast_latex
-from ..schemas import BugID, EquivalenceStatus, VerificationResult, VerifiedCandidate
-
+from .scope import scope_gate
 
 NUMERIC_TOLERANCE = 1e-9
 NUMERIC_TEST_POINTS = 8
@@ -238,7 +237,7 @@ def simplify_worker(connection, difference):
 
         connection.send(("ok", bool(result)))
 
-    except BaseException as error:
+    except BaseException as error:  # noqa: BLE001 — subprocess boundary reports any SymPy worker failure over the pipe
         connection.send(("error", repr(error)))
 
     finally:

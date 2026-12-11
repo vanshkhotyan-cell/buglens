@@ -1,10 +1,7 @@
+from dataclasses import dataclass
 import math
 
-from dataclasses import dataclass
-from typing import Mapping
-
 from ..schemas import BugID
-
 
 # ==========================================
 # CONFIGURATION

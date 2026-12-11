@@ -414,3 +414,21 @@ if __name__ == "__main__":
     parser.add_argument("--out", type=Path, default=OUTPUT)
     args = parser.parse_args()
     run(Config.load(args.config) if args.config else Config(), args.out)
+
+import matplotlib as _mpl
+
+_mpl.rcParams.update(
+    {
+        "figure.facecolor": "#0f172a",
+        "axes.facecolor": "#0f172a",
+        "savefig.facecolor": "#0f172a",
+        "text.color": "#e2e8f0",
+        "axes.labelcolor": "#e2e8f0",
+        "axes.edgecolor": "#475569",
+        "xtick.color": "#cbd5e1",
+        "ytick.color": "#cbd5e1",
+        "grid.color": "#334155",
+        "legend.facecolor": "#1e293b",
+        "legend.edgecolor": "#475569",
+    }
+)

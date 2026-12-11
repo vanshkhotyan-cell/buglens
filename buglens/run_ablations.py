@@ -69,7 +69,7 @@ def evaluate_dual_gold_annotations(
     )
     disagreements = int((gold_df["vansh_label"] != gold_df["farman_label"]).sum())
     summary = {
-        "n_items": int(len(gold_df)),
+        "n_items": len(gold_df),
         "pre_adjudication_cohens_kappa": round(kappa, 4),
         "disagreements_adjudicated": disagreements,
         "agreement_rate": round(1.0 - (disagreements / max(1, len(gold_df))), 4),

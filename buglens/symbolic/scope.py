@@ -1,6 +1,5 @@
-from .ast import Num, Var, Neg, BinOp, Frac, EqNode
-
 from ..schemas import BugID, ScopeResult
+from .ast import BinOp, EqNode, Frac, Neg, Num, Var
 
 
 def walk(node):
@@ -98,9 +97,8 @@ def check_negative_distribution(nodes):
 
     for node in nodes:
         # Example: -(a-b)
-        if isinstance(node, Neg):
-            if isinstance(node.child, BinOp) and node.child.op in ("+", "-"):
-                return True
+        if isinstance(node, Neg) and isinstance(node.child, BinOp) and node.child.op in ("+", "-"):
+            return True
 
         # Example: 10-(4-1)
         if (
@@ -143,7 +141,7 @@ def check_transposition(node):
     # Composite B4 + B5 pattern: a - (b - x) = c
     lhs = node.lhs
 
-    if (
+    return (
         isinstance(lhs, BinOp)
         and lhs.op == "-"
         and is_constant(lhs.left)
@@ -152,10 +150,7 @@ def check_transposition(node):
         and is_constant(lhs.right.left)
         and isinstance(lhs.right.right, Var)
         and is_constant(node.rhs)
-    ):
-        return True
-
-    return False
+    )
 
 
 def scope_gate(expression):

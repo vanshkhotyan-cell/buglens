@@ -1,5 +1,4 @@
 from dataclasses import dataclass
-from typing import Union
 import math
 
 
@@ -9,7 +8,7 @@ class Expr:
 
 @dataclass(frozen=True, slots=True)
 class Num(Expr):
-    value: Union[int, float]
+    value: int | float
 
     def __post_init__(self):
         if isinstance(self.value, bool):

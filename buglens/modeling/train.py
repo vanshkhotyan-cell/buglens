@@ -1,9 +1,9 @@
 from __future__ import annotations
 
-import json
-import re
 from dataclasses import dataclass
+import json
 from pathlib import Path
+import re
 
 import numpy as np
 import pandas as pd
@@ -59,7 +59,7 @@ def augment_with_bug_plus_slip(
     if len(eligible) == 0:
         return df.copy()
 
-    n_aug = max(1, int(round(len(eligible) * slip_fraction)))
+    n_aug = max(1, round(len(eligible) * slip_fraction))
     sampled = eligible.sample(n=min(n_aug, len(eligible)), random_state=seed).copy()
     sampled["StudentAnswerText"] = (
         sampled["StudentAnswerText"]
