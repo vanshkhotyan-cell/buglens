@@ -1,0 +1,66 @@
+﻿[data-testid="stToolbar"],
+[data-testid="stDeployButton"],
+#MainMenu {
+  visibility: hidden !important;
+  display: none !important;
+}
+
+/* Keep background luminance steady so projector washout doesn't kill captions */
+.stApp {
+  background: linear-gradient(180deg, #0b1220 0%, #0f172a 55%, #111b2e 100%) !important;
+}
+
+.stCaption,
+[data-testid="stCaptionContainer"] {
+  color: #cbd5e1 !important;
+}
+
+/* One primary, one secondary, one clearly disabled state */
+button[kind="primary"],
+[data-testid="baseButton-primary"] {
+  background: #2563eb !important;
+  color: #ffffff !important;
+  border: 1px solid #3b82f6 !important;
+  font-weight: 600 !important;
+}
+
+button[kind="secondary"],
+[data-testid="baseButton-secondary"] {
+  background: #1e293b !important;
+  color: #e2e8f0 !important;
+  border: 1px solid #475569 !important;
+  font-weight: 500 !important;
+}
+
+button:disabled {
+  background: #0f172a !important;
+  color: #64748b !important;
+  border: 1px dashed #334155 !important;
+  opacity: 0.72 !important;
+  cursor: not-allowed !important;
+}
+
+/* Stop popovers and form fields from clipping on 1366px laptop screens */
+[data-testid="stPopoverBody"] {
+  max-height: 75vh !important;
+  overflow-y: auto !important;
+  max-width: min(360px, 92vw) !important;
+}
+
+input,
+textarea,
+[data-baseweb="select"] {
+  max-width: 100% !important;
+  box-sizing: border-box !important;
+}
+
+.buglens-role-chip {
+  display: inline-block;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #134e4a;
+  color: #ecfdf5;
+  border: 1px solid #2dd4bf;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
