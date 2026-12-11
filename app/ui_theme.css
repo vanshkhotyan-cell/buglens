@@ -326,7 +326,18 @@ textarea,
 html, body, .stApp, [data-testid="stAppViewContainer"], [data-testid="stMain"] {
   background-color: #0c1020 !important;
   background-image: var(--bl-bg-gradient) !important;
-  color: var(--bl-text) !important;
+  color: #edf0ff !important;
+}
+:root:not(:has(#bl-theme-light)) :is(h1, h2, h3, h4, p, label, .stMarkdown, [data-testid="stCaptionContainer"], [data-testid="stExpander"] summary) {
+  color: #edf0ff !important;
+}
+:root:not(:has(#bl-theme-light)) [data-testid="stCaptionContainer"] {
+  color: #9aa7cc !important;
+}
+:root:not(:has(#bl-theme-light)) .stButton > button {
+  background-color: #161f38 !important;
+  color: #edf0ff !important;
+  border-color: #2c3a63 !important;
 }
 :root:has(#bl-theme-light) body,
 :root:has(#bl-theme-light) .stApp,
@@ -334,7 +345,7 @@ html, body, .stApp, [data-testid="stAppViewContainer"], [data-testid="stMain"] {
 :root:has(#bl-theme-light) [data-testid="stMain"] {
   background-color: #f8fafc !important;
   background-image: var(--bl-bg-gradient) !important;
-  color: var(--bl-text) !important;
+  color: #0f172a !important;
 }
 [data-testid="stHeader"] {
   background: transparent !important;
