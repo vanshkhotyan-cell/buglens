@@ -321,3 +321,12 @@ textarea,
     scroll-behavior: auto !important;
   }
 }
+
+/* bl-canvas-bind */
+.stApp, [data-testid="stAppViewContainer"] {
+  background: var(--bl-bg-gradient, var(--bl-bg)) !important;
+  color: var(--bl-text) !important;
+}
+[data-testid="stHeader"] {
+  background: transparent !important;
+}
