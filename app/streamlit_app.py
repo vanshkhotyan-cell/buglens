@@ -683,9 +683,13 @@ def metrics(decision, result, probe):
     with st.expander("Contract Posterior JSON", expanded=False):
         st.json(decision.posterior)
     maximum, entropy, policy = st.columns(3)
+    _max_p = max(decision.posterior.values())
+    _tau = getattr(decision, "threshold", getattr(decision, "tau", 0.80))
     maximum.metric(
-        "Maximum posterior",
-        f"{max(decision.posterior.values()):.3f}" if decision.posterior else "Unavailable",
+        "Maximum posterior (vs. τ)",
+        f"{_max_p:.3f}",
+        f"τ = {_tau:.2f}",
+        delta_color="off",
     )
     entropy.metric("Shannon entropy (bits)", decision.entropy_bits)
     policy.metric("Selected policy", decision.action)
@@ -1608,7 +1612,7 @@ def _build_dynamic_canvas_html(state_obj) -> str:
         f'<button onclick="setStep(0)" style="background:rgba(30,41,59,.9);color:#e2e8f0;border:1px solid rgba(148,163,184,.3);border-radius:999px;padding:4px 11px;font-size:11px;cursor:pointer">{a}/{b} + {c}/{d}</button>'
         f'<button onclick="setStep(1)" style="background:rgba(30,41,59,.9);color:#7dd3fc;border:1px solid rgba(56,189,248,.35);border-radius:999px;padding:4px 11px;font-size:11px;cursor:pointer">{n1}/{lcd} + {n2}/{lcd}</button>'
         f'<button onclick="setStep(2)" style="background:rgba(6,78,59,.55);color:#6ee7b7;border:1px solid rgba(52,211,153,.4);border-radius:999px;padding:4px 11px;font-size:11px;cursor:pointer">{tot}/{lcd}</button>'
-        f'<button onclick="triggerTrap()" style="background:rgba(127,29,29,.45);color:#fca5a5;border:1px solid rgba(248,113,113,.38);border-radius:999px;padding:4px 11px;font-size:11px;cursor:pointer">Test Trap ({tn}/{td})</button>'
+        f'<button onclick="triggerTrap()" style="background:rgba(127,29,29,.45);color:#fca5a5;border:1px solid rgba(248,113,113,.38);border-radius:999px;padding:4px 11px;font-size:11px;cursor:pointer">Try common mistake ({tn}/{td})</button>'
         '</div><div style="display:flex;align-items:center;gap:8px;flex:1;min-width:180px;justify-content:flex-end"><input id="scrub" type="range" min="0" max="2" value="0" oninput="setStep(Number(this.value))" style="width:90px;accent-color:#38bdf8;cursor:pointer"><span id="msg" style="font-size:11px;color:#94a3b8">Tap + to match denominators</span></div></div></div>'
         "<style>.tile{cursor:pointer;background:rgba(15,23,42,.88);border:1px solid rgba(56,189,248,.4);padding:6px 14px;border-radius:10px;text-align:center;font-weight:700;font-size:16px;transition:transform .16s,border-color .16s}.tile:hover{transform:translateY(-2px) scale(1.04);border-color:#38bdf8}@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}.shake{animation:shake .3s ease}</style>"
         f"<script>const steps=[{{h:{s1!r},m:'Tap + to convert into common {lcd}ths',b:'Step 1 of 3'}},{{h:{s2!r},m:'Tap + to combine numerators over {lcd}',b:'Step 2 of 3'}},{{h:{s3!r},m:'Verified: {n1}/{lcd} + {n2}/{lcd} = {tot}/{lcd}',b:'Solved'}}];"
