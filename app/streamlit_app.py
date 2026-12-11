@@ -849,9 +849,7 @@ def event_table(events):
 
 
 def estimates(db, learner):
-    st.info(
-        "**Provisional Inverse-BKT Notice:** Tracks active misconception risk (`50%` = uncalibrated prior)."
-    )
+    st.info("Starts at 50% until you solve a problem. Each check updates your topic bar.")
     _nm = {
         "fraction_add": "Fraction addition",
         "binomial_expand": "Binomial squares",
@@ -893,7 +891,7 @@ def review_items(db, learner, session, prefix):
         return
     if not queue:
         with st.container(border=True):
-            st.markdown("### You are all caught up!")
+            st.markdown("### Nothing to review yet.")
             st.write("No misconception families are due for retention review right now.")
             st.button(
                 "Start New Practice Session ->",
@@ -1056,7 +1054,7 @@ def overview():
                 db.clear_learner(s.learner, confirmed=True)
                 s.clear()
                 st.rerun()
-    with st.expander("Demonstration-only learner memory"):
+    with st.expander("Saved in this browser"):
         st.caption("Scripted fraction and equation attempts in a separate temporary database.")
         if "demo_memory" not in s:
             if st.button("Load demonstration history"):
@@ -1175,6 +1173,8 @@ def progress():
     st.subheader("Observed responses and adaptive difficulty")
     st.table(family_summary(events))
 
+    if s.get("portal_role") != "Admin":
+        return
     st.subheader("Classroom Pilot Telemetry & Modular Rule Registry")
     rows = ["profile,kind,family,evidence,session"] + [
         f"{sel},{e.get('kind', '')},{e.get('family', '')},{e.get('evidence', '')},{e.get('session', '')}"
@@ -1450,7 +1450,7 @@ _cur_pg = (
 
 def _on_ribbon_change():
     _pick = s.get("desktop_ribbon_nav")
-    if _pick in (_MENTOR_KEY, _ADMIN_KEY):
+    if _pick in (_MENTOR_KEY, _ADMIN_KEY) or s.get("page") not in _CORE_PAGES:
         s["custom_view"] = _pick
     elif _pick:
         s["custom_view"] = None
@@ -1783,7 +1783,7 @@ if s.get("custom_view") == _ADMIN_KEY:
         else:
             st.info("No registered student profiles yet.")
     st.stop()
-    if _pick in (_MENTOR_KEY, _ADMIN_KEY):
+    if _pick in (_MENTOR_KEY, _ADMIN_KEY) or s.get("page") not in _CORE_PAGES:
         s["custom_view"] = _pick
     elif _pick:
         s["custom_view"] = None
@@ -1814,6 +1814,8 @@ def _load_hub() -> dict:
 
 
 def _save_hub(data: dict) -> None:
+    if s.get("custom_view") or s.get("page", OVERVIEW) != OVERVIEW:
+        return
     _HUB_PATH.parent.mkdir(parents=True, exist_ok=True)
     _HUB_PATH.write_text(_json.dumps(data, indent=2), encoding="utf-8")
 
