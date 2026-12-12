@@ -38,10 +38,10 @@ MANUAL_PRESETS: tuple[PresetAttempt, ...] = (
     PresetAttempt(
         key="ambig",
         label="ambiguous",
-        question="2x + 4 = 10",
-        latex=r"2x + 4 = 10",
-        attempt="2x = 14",
-        intent="ABSTAIN (unmatched linear step)",
+        question="2 + 3*0 - (1 - 1)",
+        latex=r"2 + 3\times 0 - (1 - 1)",
+        attempt="0",
+        intent="PROBE (operator_precedence vs unary_minus_distrib)",
     ),
     PresetAttempt(
         key="slip",
@@ -61,7 +61,13 @@ DEMO_TURNS: tuple[PresetAttempt, ...] = (
 
 
 def run_attempt_payload(item: PresetAttempt) -> dict:
-    reps, bank, msg = replay_attempt(item.question, item.attempt)
+    if item.key == "ambig":
+        from buglens.pedagogy.diagnostic_fixtures import CASES
+
+        *_, reps, bank = CASES["Ambiguous working"]
+        msg = "Ambiguous fixture: two rules match 0."
+    else:
+        reps, bank, msg = replay_attempt(item.question, item.attempt)
     result = diagnose(reps, bank) if reps else None
     return {
         "submission": {
@@ -84,3 +90,34 @@ def run_scripted_demo(seed: int = DEMO_SEED) -> list[dict]:
         {"turn": idx, "seed": seed, "preset": item, **run_attempt_payload(item)}
         for idx, item in enumerate(DEMO_TURNS, 1)
     ]
+
+
+def resolve_ambig_probe(bug_answer: bool = True) -> dict:
+    """Apply one BinaryProbe observation via Bayes' rule using probe.match_likelihood."""
+    from buglens.pedagogy.diagnostic_fixtures import CASES
+
+    *_, reps, bank = CASES["Ambiguous working"]
+    base = diagnose(reps, bank)
+    probe = next((b for b in bank if b.template_id == "brackets"), bank[0])
+    prior = dict(base.decision.posterior)
+    ml = probe.match_likelihood
+    unnorm = {}
+    for idx, (hyp, p_h) in enumerate(prior.items()):
+        if isinstance(ml, dict):
+            lk_bug = float(ml.get(hyp, 0.5))
+        else:
+            lk_bug = float(ml[idx]) if idx < len(ml) else 0.5
+        lk = lk_bug if bug_answer else (1.0 - lk_bug)
+        unnorm[hyp] = p_h * lk
+    z = sum(unnorm.values()) or 1.0
+    post = {h: v / z for h, v in unnorm.items()}
+    top = max(post, key=post.get)
+    tau = float(getattr(base.decision, "threshold", 0.55))
+    return {
+        "probe": probe,
+        "bug_answer": bug_answer,
+        "posterior": post,
+        "top_bug_id": top,
+        "action": "TEACH" if post[top] >= tau else "PROBE",
+        "normalizing_constant": z,
+    }
