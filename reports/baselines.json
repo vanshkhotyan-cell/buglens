@@ -1,0 +1,147 @@
+{
+  "eig_vs_random_probes": {
+    "reason": "Single-turn stress split has no multi-turn student state.",
+    "status": "Not computed"
+  },
+  "git_commit": "46f68de",
+  "models": {
+    "fused": {
+      "ci_95": {
+        "abstention_rate": [
+          0.7114,
+          0.8
+        ],
+        "ece_10bin": [
+          0.1281,
+          0.191
+        ],
+        "macro_f1": [
+          0.2756,
+          0.3286
+        ],
+        "top1_accuracy": [
+          0.2,
+          0.2886
+        ]
+      },
+      "metrics": {
+        "abstention_rate": 0.7543,
+        "ece_10bin": 0.1585,
+        "macro_f1": 0.3041,
+        "top1_accuracy": 0.2457
+      }
+    },
+    "majority": {
+      "ci_95": {
+        "abstention_rate": [
+          0.0,
+          0.0
+        ],
+        "ece_10bin": [
+          0.0,
+          0.0486
+        ],
+        "macro_f1": [
+          0.0543,
+          0.0782
+        ],
+        "top1_accuracy": [
+          0.1571,
+          0.2429
+        ]
+      },
+      "metrics": {
+        "abstention_rate": 0.0,
+        "ece_10bin": 0.0,
+        "macro_f1": 0.0667,
+        "top1_accuracy": 0.2
+      }
+    },
+    "neural_only": {
+      "status": "not run \u2014 no neural component in the shipped build"
+    },
+    "random": {
+      "ci_95": {
+        "abstention_rate": [
+          0.0,
+          0.0
+        ],
+        "ece_10bin": [
+          0.0,
+          0.0629
+        ],
+        "macro_f1": [
+          0.1381,
+          0.2149
+        ],
+        "top1_accuracy": [
+          0.1371,
+          0.2143
+        ]
+      },
+      "metrics": {
+        "abstention_rate": 0.0,
+        "ece_10bin": 0.02,
+        "macro_f1": 0.1809,
+        "top1_accuracy": 0.18
+      }
+    },
+    "replay_only": {
+      "ci_95": {
+        "abstention_rate": [
+          0.7086,
+          0.8
+        ],
+        "ece_10bin": [
+          0.0,
+          0.0
+        ],
+        "macro_f1": [
+          0.2772,
+          0.3263
+        ],
+        "top1_accuracy": [
+          0.2,
+          0.2886
+        ]
+      },
+      "metrics": {
+        "abstention_rate": 0.7543,
+        "ece_10bin": 0.0,
+        "macro_f1": 0.3041,
+        "top1_accuracy": 0.2457
+      }
+    },
+    "tfidf_logreg": {
+      "ci_95": {
+        "abstention_rate": [
+          0.0,
+          0.0
+        ],
+        "ece_10bin": [
+          0.2049,
+          0.2165
+        ],
+        "macro_f1": [
+          1.0,
+          1.0
+        ],
+        "top1_accuracy": [
+          1.0,
+          1.0
+        ]
+      },
+      "cv": "5-fold stratified",
+      "metrics": {
+        "abstention_rate": 0.0,
+        "ece_10bin": 0.211,
+        "macro_f1": 1.0,
+        "top1_accuracy": 1.0
+      },
+      "status": "ok"
+    }
+  },
+  "n": 350,
+  "provenance": "Held-out synthetic templates (non-circular)",
+  "seed": 7
+}
