@@ -1826,15 +1826,16 @@ with b_col:
         f'<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><span style="font-size:1.55rem;font-weight:800">BugLens</span><span class="bl-pill-brand">GRADES 6–8 MATH TUTOR</span><span class="bl-pill-role">{s.get("active_profile", "Guest Student")}</span></div>',
         unsafe_allow_html=True,
     )
-st.segmented_control(
-    "Menu",
-    _ribbon_pages,
-    default=_cur_pg,
-    format_func=_ribbon_labels.__getitem__,
-    label_visibility="collapsed",
-    key="desktop_ribbon_nav",
-    on_change=_on_ribbon_change,
-)
+with st.expander("Legacy navigation", expanded=False):
+    st.segmented_control(
+        "Menu",
+        _ribbon_pages,
+        default=_cur_pg,
+        format_func=_ribbon_labels.__getitem__,
+        label_visibility="collapsed",
+        key="desktop_ribbon_nav",
+        on_change=_on_ribbon_change,
+    )
 import json as _json
 
 _HUB_PATH = Path("data/classroom_hub.json")
