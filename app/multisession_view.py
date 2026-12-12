@@ -83,11 +83,14 @@ def render_multisession_panel(db, learner) -> None:
     )
 
     c1, c2 = st.columns([1.4, 2.6])
-    if c1.button("Load demo learner (5 sessions)", key="ms_load_demo"):
+    st.session_state.setdefault("ms_demo_active", True)
+    if c1.button("Reload synthetic demo learner", key="ms_load_demo"):
         st.session_state["ms_demo_active"] = True
         st.rerun()
     if st.session_state.get("ms_demo_active"):
-        c2.info("Showing **Synthetic / simulated** 5-session trajectory (seed=7).")
+        c2.info(
+            "Synthetic demo learner (5 sessions, seed=7). Sign in via Account & Role to save progress."
+        )
         demo_sessions = [
             {
                 "Session": 1,

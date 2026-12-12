@@ -82,12 +82,14 @@ def render_evidence_view() -> None:
     )
     c1.caption("Held-out synthetic templates · reports/metrics.json (not non-circular stress)")
 
-    c2.metric("Unresolved @ turn 10", _fmt(unres, 3))
+    c2.metric("Unresolved @ turn 10", _fmt(unres, 3) if unres is not None else "Not completed")
+    c2.caption("Key not exposed in simulation_summary.json.")
     c2.caption(
         f"Synthetic / simulated · cohort={sc.get('cohort', '—')} · seeds={len(sc.get('seeds', [])) or '—'}"
     )
 
-    c3.metric("Turns to clear bug", _fmt(turns, 2))
+    c3.metric("Turns to clear bug", _fmt(turns, 2) if turns is not None else "Not completed")
+    c3.caption("Key not exposed in simulation_summary.json.")
     c3.caption(
         f"Synthetic / simulated · sessions={sc.get('sessions', '—')} · budget={sc.get('budget', '—')}"
     )
