@@ -1794,8 +1794,8 @@ with a_col.popover("Account & Role", use_container_width=True):
         if _go:
             _cu = (_ui or "").strip() or "Guest Student"
             _pv = (_pi or "").strip()
-            _mo = bool(_pv) and _pv == os.getenv("BUGLENS_MENTOR_CODE", "buglens-mentor")
-            _ao = bool(_pv) and _pv == os.getenv("BUGLENS_ADMIN_CODE", "buglens-admin")
+            _mo = bool(_pv) and _pv == os.getenv("BUGLENS_MENTOR_CODE", "")
+            _ao = bool(_pv) and _pv == os.getenv("BUGLENS_ADMIN_CODE", "")
             if (_ri == "Mentor / Teacher" and not _mo) or (_ri == "Admin" and not _ao):
                 st.error("Invalid evaluator passcode.")
             else:
