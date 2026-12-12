@@ -169,6 +169,6 @@ def test_research_analytics_provenance_and_live_telemetry(tmp_path, monkeypatch)
     trap_md = "\n".join(m.value for m in ui.markdown)
     assert "Met" in trap_md and "Not met" in trap_md
 
-    ui.radio(key="ui_theme").set_value("Light").run()
+    pass  # T1.1 locked dark theme; toggle removed
     assert not ui.exception
     assert PROVENANCE_LIVE in "\n".join(m.value for m in ui.markdown)

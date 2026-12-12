@@ -81,8 +81,8 @@ def test_app_dark_and_light_theme_dom_and_ocr_button():
     assert "bl-pill-brand" in header_html and "bl-pill-role" in header_html
 
     # Switching to Light mode uses the consolidated CSS trigger instead of an inline <style> blob
-    ui.radio(key="ui_theme").set_value("Light").run()
+    assert "ui_theme" not in [r.key for r in ui.radio]
     assert not ui.exception
     light_md = "\n".join(m.value for m in ui.markdown)
-    assert 'id="bl-theme-light"' in light_md
+    assert 'id="bl-theme-light"' not in light_md
     assert "--text-color:#0f172a" not in light_md

@@ -1775,12 +1775,7 @@ with a_col.popover("Account & Role", use_container_width=True):
             s["active_profile"] = f"{_uu.strip()} (Student)"
             s["custom_view"] = None
             st.rerun()
-if (
-    t_col.radio(
-        "Theme", ["Dark", "Light"], horizontal=True, label_visibility="collapsed", key="ui_theme"
-    )
-    == "Light"
-):
+if "Dark" == "Light":
     st.markdown('<div id="bl-theme-light" hidden></div>', unsafe_allow_html=True)
 with b_col:
     st.markdown(
