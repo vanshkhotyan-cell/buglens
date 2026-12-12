@@ -47,6 +47,11 @@ def _pick_sim_value(sim: dict[str, Any] | None, keys: tuple[str, ...]) -> Any:
 
 def render_evidence_view() -> None:
     st.title("Evidence")
+    test_meta = _load_json(REPORTS / "test_status.json")
+    if isinstance(test_meta, dict) and "passed" in test_meta:
+        st.caption(
+            f"pytest: {test_meta['passed']} passed · commit={test_meta.get('git_commit', '—')}"
+        )
     st.caption("Reads strictly from reports/*.json. Unbound fields stay — rather than guessed.")
 
     metrics = _load_json(REPORTS / "metrics.json")

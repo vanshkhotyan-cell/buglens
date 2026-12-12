@@ -1,61 +1,31 @@
-# buglens
+﻿# BugLens
 
-<a target="_blank" href="https://cookiecutter-data-science.drivendata.org/">
-    <img src="https://img.shields.io/badge/CCDS-Project%20template-328F97?logo=cookiecutter" />
-</a>
+Neuro-symbolic math tutor for Grades 6–8 (Techfest IIT Bombay · Perceptron, Problem 8).
 
-brief description of Buglens
+## 60-Second Offline Quickstart
 
-## Project Organization
-
-```
-├── LICENSE            <- Open-source license if one is chosen
-├── Makefile           <- Makefile with convenience commands like `make data` or `make train`
-├── README.md          <- The top-level README for developers using this project.
-├── data
-│   ├── external       <- Data from third party sources.
-│   ├── interim        <- Intermediate data that has been transformed.
-│   ├── processed      <- The final, canonical data sets for modeling.
-│   └── raw            <- The original, immutable data dump.
-│
-├── docs               <- A default mkdocs project; see www.mkdocs.org for details
-│
-├── models             <- Trained and serialized models, model predictions, or model summaries
-│
-├── notebooks          <- Jupyter notebooks. Naming convention is a number (for ordering),
-│                         the creator's initials, and a short `-` delimited description, e.g.
-│                         `1.0-jqp-initial-data-exploration`.
-│
-├── pyproject.toml     <- Project configuration file with package metadata for 
-│                         buglens and configuration for tools like black
-│
-├── references         <- Data dictionaries, manuals, and all other explanatory materials.
-│
-├── reports            <- Generated analysis as HTML, PDF, LaTeX, etc.
-│   └── figures        <- Generated graphics and figures to be used in reporting
-│
-├── requirements.txt   <- The requirements file for reproducing the analysis environment, e.g.
-│                         generated with `pip freeze > requirements.txt`
-│
-├── setup.cfg          <- Configuration file for flake8
-│
-└── buglens   <- Source code for use in this project.
-    │
-    ├── __init__.py             <- Makes buglens a Python module
-    │
-    ├── config.py               <- Store useful variables and configuration
-    │
-    ├── dataset.py              <- Scripts to download or generate data
-    │
-    ├── features.py             <- Code to create features for modeling
-    │
-    ├── modeling                
-    │   ├── __init__.py 
-    │   ├── predict.py          <- Code to run model inference with trained models          
-    │   └── train.py            <- Code to train models
-    │
-    └── plots.py                <- Code to create visualizations
+```bash
+python -m streamlit run app/streamlit_app.py --server.port 8501
 ```
 
---------
+Or `make demo` / `./run_demo.sh`. No API keys required.
 
+## Architecture
+
+```text
+Attempt -> Normalize (\(\frac ->\) a/b) -> Symbolic replay (5 families)
+        -> Diagnosis + posterior   -> Policy (TEACH / PROBE / ABSTAIN)
+        -> Targeted lesson / follow-up + BKT cross-session state
+```
+
+## Claims -> Evidence
+
+| Claim | Status | Backing artifact / note |
+| --- | --- | --- |
+| 5-family symbolic replay + diagnosis | Implemented | `src/buglens/pedagogy/`, `app/demo_flow.py`, `app/posterior_view.py` |
+| Policy metrics (`tau_teach=0.55`, precision, coverage) | Held-out synthetic templates | `reports/metrics.json` |
+| Simulated learner study | Synthetic / simulated | `reports/simulation_summary.json`, `reports/simulation_config.json` |
+| CPU latency (`p50=1.482 ms`, `p95=2.235 ms`) | Measured on dev laptop | `docs/audit.md` (replay + adapter only; no live DeBERTa) |
+| Cross-session BKT states | Implemented | `app/multisession_view.py` (5-session chart is illustrative) |
+| Eedi transfer test | Not completed | Marked `not completed` in `app/evidence_view.py` and `docs/limitations.md` |
+| ~150-item gold set + Cohen's kappa | Not completed | Marked `not completed` in `app/evidence_view.py` and `docs/limitations.md` |
