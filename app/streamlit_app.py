@@ -511,6 +511,34 @@ def _sync_live_diagnosis(sub: dict) -> None:
     s["diagnosis_result"] = res
 
 
+def _tutor_lesson_for_submission(sub: dict):
+    q_raw = (
+        s.get("confirmed_question")
+        or sub.get("confirmed_question")
+        or (
+            sub.get("latex")
+            if str(sub.get("question", "")).strip().endswith(".") and sub.get("latex")
+            else sub.get("question")
+        )
+        or ""
+    )
+    q_norm = _norm_frac_text(q_raw) if "_norm_frac_text" in globals() else str(q_raw).strip()
+    if not q_norm:
+        return None
+    reps = s.get("replay_outputs")
+    dg = s.get("diagnosis")
+    if not reps and sub.get("attempt"):
+        reps, bank, _ = replay_attempt(q_norm, _norm_frac_text(sub["attempt"]))
+        s["replay_outputs"] = reps
+        s["probe_bank"] = bank
+        if reps and not dg:
+            res = diagnose(reps, bank)
+            dg = res.decision
+            s["diagnosis"] = dg
+            s["diagnosis_result"] = res
+    return _resolve_lesson(q_norm, dg, reps)
+
+
 def confirmed():
     if "submission" in s:
         return True
@@ -919,6 +947,12 @@ def judge():
     c2.metric("2. Evidence", f"{len(_tr)} traces" if _tr else "None")
     c3.metric("3. Diagnosis", str(_diag_lbl))
     c4.metric("4. Policy", getattr(_dc, "action", None) or "Awaiting")
+    if _post:
+        _top_k = max(_post, key=_post.get)
+        st.caption("Teaching confidence")
+        st.metric("Confidence", f"{float(_post[_top_k]):.3f}")
+        st.caption("Posterior probabilities")
+        st.json(_post)
     with st.container(border=True):
         st.markdown("#### Live Reasoning Pipeline & Trace Replay")
         if not _sub:
