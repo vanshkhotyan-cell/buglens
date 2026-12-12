@@ -1645,6 +1645,9 @@ def _original_simulation_study():
 
 def research():
     if "page" in s:
+        from nav import render_top_nav
+
+        render_top_nav(s)
         render_status_strip(DEMO_SEED, s.get("demo_turns"))
     st.title("Research analytics")
     is_light = s.get("ui_theme") == "Light"
