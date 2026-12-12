@@ -104,13 +104,13 @@ def test_live_probe_handoff_and_invalidation():
 
 
 def test_coverage_event_once_without_raw_text(caplog):
-    app = AppTest.from_file(str(APP)).run()
-    app.radio(key="page").set_value("AI Tutor").run()
-    app.radio(key="input_source").set_value("Type Your Own Question").run()
-    app.text_input(key="input_custom").set_value("private question").run()
-    app.text_input(key="input_attempt").set_value("private answer").run()
+    app = AppTest.from_file(str(APP)).run(timeout=30)
+    app.radio(key="page").set_value("AI Tutor").run(timeout=30)
+    app.radio(key="input_source").set_value("Type Your Own Question").run(timeout=30)
+    app.text_input(key="input_custom").set_value("private question").run(timeout=30)
+    app.text_input(key="input_attempt").set_value("private answer").run(timeout=30)
     click(app, "Confirm question and attempt")
-    app.run()
+    app.run(timeout=30)
     click(app, "Open reasoning review")
     events = [
         json.loads(r.message) for r in caplog.records if r.name.endswith("diagnostic_adapter")

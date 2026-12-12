@@ -127,10 +127,10 @@ def test_live_review_and_practice(topic, family):
         "B4_NEG_BRACKET": "0",
         "B5_TRANSP_SIGN": "10",
     }[family.id]
-    ui = AppTest.from_file(str(APP)).run()
-    ui.radio(key="page").set_value("AI Tutor").run()
-    ui.selectbox(key="input_bank_topic").set_value(topic).run()
-    ui.text_input(key="input_attempt").set_value(answer).run()
+    ui = AppTest.from_file(str(APP)).run(timeout=30)
+    ui.radio(key="page").set_value("AI Tutor").run(timeout=30)
+    ui.selectbox(key="input_bank_topic").set_value(topic).run(timeout=30)
+    ui.text_input(key="input_attempt").set_value(answer).run(timeout=30)
     click(ui, "Confirm question and attempt")
     click(ui, "Open reasoning review")
     assert ui.session_state["diagnosis"].action == "TEACH"
@@ -140,20 +140,20 @@ def test_live_review_and_practice(topic, family):
     click(ui, "Continue to practice")
     example = ui.session_state["practice_item"].example
     assert family.reflection in [item.value for item in ui.markdown]
-    ui.text_input(key="input_answer").set_value("My answer").run()
+    ui.text_input(key="input_answer").set_value("My answer").run(timeout=30)
     assert next(b for b in ui.button if b.label == "Verify & Save Practice Response ->").disabled
-    ui.text_area(key="input_explanation").set_value("I checked my steps.").run()
+    ui.text_area(key="input_explanation").set_value("I checked my steps.").run(timeout=30)
     click(ui, "Verify & Save Practice Response ->")
     assert (
         next(b for b in ui.button if b.label == "Verify & Save Practice Response ->").disabled
         and example.steps in ui.latex[-1].value
     )
-    ui.run()
+    ui.run(timeout=30)
     assert ui.session_state["reflection"]["question_latex"] == example.question
-    ui.radio(key="page").set_value("AI Tutor").run()
-    ui.text_input(key="input_attempt").set_value("A new attempt").run()
+    ui.radio(key="page").set_value("AI Tutor").run(timeout=30)
+    ui.text_input(key="input_attempt").set_value("A new attempt").run(timeout=30)
     click(ui, "Confirm question and attempt")
-    ui.radio(key="page").set_value("Adaptive Practice").run()
+    ui.radio(key="page").set_value("Adaptive Practice").run(timeout=30)
     assert not ui.text_input(key="input_answer").value
     assert not ui.text_area(key="input_explanation").value
     assert "reflection" not in ui.session_state

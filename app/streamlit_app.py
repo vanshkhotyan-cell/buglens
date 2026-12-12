@@ -512,26 +512,30 @@ def _sync_live_diagnosis(sub: dict) -> None:
 
 
 def _tutor_lesson_for_submission(sub: dict):
+    _sub_q = str(sub.get("question") or "").strip()
+    _sub_latex = str(sub.get("latex") or "").strip()
     q_raw = (
-        s.get("confirmed_question")
-        or sub.get("confirmed_question")
-        or (
-            sub.get("latex")
-            if str(sub.get("question", "")).strip().endswith(".") and sub.get("latex")
-            else sub.get("question")
-        )
+        sub.get("confirmed_question")
+        or (_sub_latex if _sub_q.endswith(".") and _sub_latex else _sub_q)
+        or _sub_latex
         or ""
     )
-    q_norm = _norm_frac_text(q_raw) if "_norm_frac_text" in globals() else str(q_raw).strip()
+    q_norm = re.sub(r"\\(?:d|t)?frac\s*\{([^{}]+)\}\s*\{([^{}]+)\}", r"\1/\2", str(q_raw))
+    q_norm = q_norm.replace("×", "*").replace("÷", "/").strip()
+    a_norm = re.sub(
+        r"\\(?:d|t)?frac\s*\{([^{}]+)\}\s*\{([^{}]+)\}", r"\1/\2", str(sub.get("attempt") or "")
+    )
+    a_norm = a_norm.replace("×", "*").replace("÷", "/").strip()
     if not q_norm:
         return None
     reps = s.get("replay_outputs")
     dg = s.get("diagnosis")
-    if not reps and sub.get("attempt"):
-        reps, bank, _ = replay_attempt(q_norm, _norm_frac_text(sub["attempt"]))
+    has_match = any(getattr(r, "matches_student", False) for r in (reps or ()))
+    if a_norm and (not reps or not has_match):
+        reps, bank, _ = replay_attempt(q_norm, a_norm)
         s["replay_outputs"] = reps
         s["probe_bank"] = bank
-        if reps and not dg:
+        if reps:
             res = diagnose(reps, bank)
             dg = res.decision
             s["diagnosis"] = dg
@@ -540,6 +544,26 @@ def _tutor_lesson_for_submission(sub: dict):
 
 
 def confirmed():
+    from tutor_exact import solve_exact
+
+    _sub = s.get("submission") or {}
+    _ex_q = _sub.get("confirmed_question") or (
+        _sub.get("latex")
+        if str(_sub.get("question", "")).strip().endswith(".")
+        else _sub.get("question", "")
+    )
+    _ex = solve_exact(_ex_q, _sub.get("attempt", "")) if _ex_q else None
+    if _ex and _ex.get("correct_answer"):
+        with st.container(border=True):
+            st.markdown("**Exact solution (always shown)**")
+            for _step in _ex["steps"]:
+                st.write(f"- `{_step}`")
+            _verdict = (
+                "Matches exact answer."
+                if _ex["is_correct"]
+                else f"Differs from exact answer: {_ex['correct_answer']}"
+            )
+            st.caption(_verdict)
     if "submission" in s:
         return True
     st.info("Confirm a question and attempt in the mathematical workspace to continue.")
