@@ -1,0 +1,104 @@
+{
+  "ceiling": {
+    "ci_95": {
+      "abstention_rate": [
+        0.1571,
+        0.2371
+      ],
+      "ece_10bin": [
+        0.061,
+        0.0672
+      ],
+      "macro_f1": [
+        0.8,
+        0.8
+      ],
+      "top1_accuracy": [
+        0.7629,
+        0.84
+      ]
+    },
+    "confusion": {
+      "binomial_expand": {
+        "binomial_expand": 70
+      },
+      "fraction_add": {
+        "fraction_add": 70
+      },
+      "operator_precedence": {
+        "operator_precedence": 70
+      },
+      "transposition_sign": {
+        "transposition_sign": 70
+      },
+      "unary_minus_distrib": {
+        "ABSTAIN": 70
+      }
+    },
+    "label": "Ceiling (in-distribution, synthetic)",
+    "metrics": {
+      "abstention_rate": 0.2,
+      "ece_10bin": 0.064,
+      "macro_f1": 0.8,
+      "top1_accuracy": 0.8
+    },
+    "perturbations": {
+      "in_distribution": 350
+    }
+  },
+  "git_commit": "800d6a4",
+  "n": 350,
+  "provenance": "Held-out synthetic templates (non-circular)",
+  "seed": 7,
+  "stress": {
+    "ci_95": {
+      "abstention_rate": [
+        0.7114,
+        0.7971
+      ],
+      "ece_10bin": [
+        0.127,
+        0.1931
+      ],
+      "macro_f1": [
+        0.28,
+        0.3259
+      ],
+      "top1_accuracy": [
+        0.2029,
+        0.2886
+      ]
+    },
+    "confusion": {
+      "binomial_expand": {
+        "ABSTAIN": 70
+      },
+      "fraction_add": {
+        "fraction_add": 40,
+        "slip": 30
+      },
+      "operator_precedence": {
+        "operator_precedence": 46,
+        "slip": 24
+      },
+      "transposition_sign": {
+        "ABSTAIN": 70
+      },
+      "unary_minus_distrib": {
+        "ABSTAIN": 70
+      }
+    },
+    "metrics": {
+      "abstention_rate": 0.7543,
+      "ece_10bin": 0.1585,
+      "macro_f1": 0.3041,
+      "top1_accuracy": 0.2457
+    },
+    "perturbations": {
+      "answer_decay": 59,
+      "bug_plus_slip": 58,
+      "clean_heldout": 151,
+      "random_slip": 82
+    }
+  }
+}
