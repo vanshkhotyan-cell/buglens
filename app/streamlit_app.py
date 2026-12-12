@@ -348,11 +348,7 @@ def workspace():
             _diag = s.get("diagnosis") or (
                 diagnose(_reps, s.get("probe_bank", ())).decision if _reps else None
             )
-            _sq = s.get("confirmed_question") or _norm_frac_text(
-                s.submission["latex"]
-                if s.submission["question"].strip().endswith(".")
-                else s.submission["question"]
-            )
+            _sq = _submission_expr(s.submission)
             _qm = re.sub(r"\\frac\{([^{}]+)\}\{([^{}]+)\}", r"\1/\2", _sq)
             _les = _resolve_lesson(_qm, _diag, _reps)
             c_bug, c_sol = st.columns(2)
@@ -511,35 +507,32 @@ def _sync_live_diagnosis(sub: dict) -> None:
     s["diagnosis_result"] = res
 
 
+def _submission_expr(sub: dict) -> str:
+    q = str(sub.get("question") or "").strip()
+    lx = str(sub.get("latex") or "").strip()
+    raw = lx or str(sub.get("confirmed_question") or "") or q
+    return _norm_frac_text(raw) if "_norm_frac_text" in globals() else raw
+
+
 def _tutor_lesson_for_submission(sub: dict):
-    _sub_q = str(sub.get("question") or "").strip()
-    _sub_latex = str(sub.get("latex") or "").strip()
-    q_raw = (
-        sub.get("confirmed_question")
-        or (_sub_latex if _sub_q.endswith(".") and _sub_latex else _sub_q)
-        or _sub_latex
-        or ""
-    )
-    q_norm = re.sub(r"\\(?:d|t)?frac\s*\{([^{}]+)\}\s*\{([^{}]+)\}", r"\1/\2", str(q_raw))
-    q_norm = q_norm.replace("×", "*").replace("÷", "/").strip()
-    a_norm = re.sub(
-        r"\\(?:d|t)?frac\s*\{([^{}]+)\}\s*\{([^{}]+)\}", r"\1/\2", str(sub.get("attempt") or "")
-    )
-    a_norm = a_norm.replace("×", "*").replace("÷", "/").strip()
+    q_norm = _submission_expr(sub)
+    a_norm = _norm_frac_text(sub.get("attempt") or "")
     if not q_norm:
         return None
-    reps = s.get("replay_outputs")
-    dg = s.get("diagnosis")
-    has_match = any(getattr(r, "matches_student", False) for r in (reps or ()))
-    if a_norm and (not reps or not has_match):
-        reps, bank, _ = replay_attempt(q_norm, a_norm)
-        s["replay_outputs"] = reps
-        s["probe_bank"] = bank
-        if reps:
-            res = diagnose(reps, bank)
-            dg = res.decision
-            s["diagnosis"] = dg
-            s["diagnosis_result"] = res
+    sub["confirmed_question"] = q_norm
+    reps, bank, msg = replay_attempt(q_norm, a_norm) if a_norm else ([], [], "")
+    s["replay_outputs"] = reps
+    s["probe_bank"] = bank
+    s["replay_message"] = msg
+    dg = None
+    if reps:
+        res = diagnose(reps, bank)
+        dg = res.decision
+        s["diagnosis"] = dg
+        s["diagnosis_result"] = res
+    else:
+        s["diagnosis"] = None
+        s["diagnosis_result"] = None
     return _resolve_lesson(q_norm, dg, reps)
 
 
@@ -547,11 +540,7 @@ def confirmed():
     from tutor_exact import solve_exact
 
     _sub = s.get("submission") or {}
-    _ex_q = _sub.get("confirmed_question") or (
-        _sub.get("latex")
-        if str(_sub.get("question", "")).strip().endswith(".")
-        else _sub.get("question", "")
-    )
+    _ex_q = _submission_expr(_sub)
     _ex = solve_exact(_ex_q, _sub.get("attempt", "")) if _ex_q else None
     if _ex and _ex.get("correct_answer"):
         with st.container(border=True):
@@ -2190,6 +2179,8 @@ if "submission" in s and s.get("diagnosis"):
         db, learner, session = active_memory()
         db.observe(learner, session, lesson.family.replay_id, s.submission["id"], "bug")
 
+if s.get("page") == JUDGE:
+    s["custom_view"] = None
 {
     TUTOR: workspace,
     EVIDENCE: review,
