@@ -53,6 +53,9 @@ st.markdown(
     f"<style>{Path(__file__).with_name('ui_theme.css').read_text(encoding='utf-8')}</style>",
     unsafe_allow_html=True,
 )
+from theme import apply_theme, render_judge_stepper, render_status_strip
+
+apply_theme("Dark")
 
 # Each item carries a worked-on question and a separate, authored practice prompt.
 BANK = {
@@ -767,7 +770,7 @@ def metrics(decision, result, probe):
     if decision is None:
         st.caption("Posterior, maximum probability, Shannon entropy, EIG and policy unavailable.")
         return
-    st.metric("Teaching confidence", f"{decision.confidence:.3f}")
+    st.metric("Confidence in diagnosis", f"{decision.confidence:.3f}")
     st.markdown("**Posterior probabilities**")
     if decision.posterior:
         _top_k = max(decision.posterior, key=decision.posterior.get)
@@ -831,6 +834,12 @@ def metrics(decision, result, probe):
 
 def judge():
     st.title(JUDGE)
+    render_judge_stepper(
+        "submission" in s,
+        bool(s.get("replay_outputs")),
+        bool(s.get("diagnosis")),
+        getattr(s.get("diagnosis"), "action", None),
+    )
     st.caption("4-Stage Neuro-Symbolic Diagnostic Pipeline")
     _sub = s.get("submission")
     _tr = s.get("replay_outputs") or []
@@ -1635,6 +1644,8 @@ def _original_simulation_study():
 
 
 def research():
+    if "page" in s:
+        render_status_strip(DEMO_SEED, s.get("demo_turns"))
     st.title("Research analytics")
     is_light = s.get("ui_theme") == "Light"
     st.markdown(

@@ -83,7 +83,7 @@ def render_multisession_panel(db, learner) -> None:
     )
 
     c1, c2 = st.columns([1.4, 2.6])
-    st.session_state.setdefault("ms_demo_active", True)
+    st.session_state.setdefault("ms_demo_active", False)
     if c1.button("Reload synthetic demo learner", key="ms_load_demo"):
         st.session_state["ms_demo_active"] = True
         st.rerun()
