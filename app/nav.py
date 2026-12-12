@@ -1,13 +1,31 @@
 from __future__ import annotations
 
+import re
+from pathlib import Path
+
 import streamlit as st
+
+
+def _read_const(name: str, fallback: str) -> str:
+    app_path = Path(__file__).resolve().parent / "streamlit_app.py"
+    try:
+        src = app_path.read_text(encoding="utf-8")
+    except Exception:
+        return fallback
+    m = re.search(rf'^{name}\s*=\s*["\']([^"\']+)["\']', src, re.M)
+    return m.group(1) if m else fallback
+
+
+_TUTOR = _read_const("TUTOR", "AI Tutor")
+_JUDGE = _read_const("JUDGE", "Judge Console")
+_PROGRESS = _read_const("PROGRESS", "My Progress")
 
 PRIMARY_NAV = (
     ("Overview", "Overview", None),
-    ("Tutor", "AI Tutor", None),
-    ("Judge Console", "Judge Console", None),
+    ("Tutor", _TUTOR, None),
+    ("Judge Console", _JUDGE, None),
     ("Evidence", "Overview", "Evidence"),
-    ("My Progress", "My Progress", None),
+    ("My Progress", _PROGRESS, None),
 )
 _LABELS = [item[0] for item in PRIMARY_NAV]
 _BY_LABEL = {lbl: (pg, cv) for lbl, pg, cv in PRIMARY_NAV}
@@ -39,7 +57,7 @@ def _on_top_nav_change() -> None:
     pg, cv = _BY_LABEL[pick]
     st.session_state["page"] = pg
     if cv is None:
-        st.session_state.pop("custom_view", None)
+        st.session_state["custom_view"] = None
     else:
         st.session_state["custom_view"] = cv
     st.query_params["page"] = pick.lower().replace(" ", "_")
@@ -51,8 +69,7 @@ def render_top_nav(s: dict) -> None:
         s["_qp_applied"] = True
         pick = _SLUG_TO_LABEL[qp]
         pg, cv = _BY_LABEL[pick]
-        if cv is not None:
-            s["custom_view"] = cv
+        s["custom_view"] = cv
         if "page" not in s:
             s["page"] = pg
 
