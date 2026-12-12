@@ -125,7 +125,7 @@ def render_posterior_panel(
     if action == "PROBE":
         from probe_demo import render_probe_resolution
 
-        render_probe_resolution(result)
+        render_probe_resolution(result, post)
         cands = getattr(result, "candidates", None) or ()
         top_eig = getattr(cands[0], "eig", None) if cands else None
         eig_txt = f"{top_eig:.3f} bits" if isinstance(top_eig, (int, float)) else "unavailable"
