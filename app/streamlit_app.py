@@ -379,6 +379,7 @@ def _resolve_lesson(q, dec, replays=None):
     return build_lesson(q, dec) if dec is not None else build_lesson(q)
 
 
+from evidence_view import render_evidence_view
 from posterior_view import render_posterior_panel
 from demo_flow import (
     DEMO_SEED,
@@ -1707,6 +1708,9 @@ with m_col.popover("More Views", use_container_width=True):
     st.markdown("**Evaluation & Diagnostics**")
     if st.button(JUDGE, use_container_width=True, key="na_judge"):
         s["custom_view"] = None
+    if st.button("Evidence", use_container_width=True, key="na_evidence"):
+        s["custom_view"] = "Evidence"
+        st.rerun()
         navigate(JUDGE)
         st.rerun()
     _cur_role = s.get("portal_role", "Student")
@@ -1885,6 +1889,9 @@ if _is_overview and _hub_state.get("announcements"):
         if _c_x.button("✕", key=f"dismiss_ann_{_title}", help="Dismiss announcement"):
             _dismissed.add(_title)
             st.rerun()
+if s.get("custom_view") == "Evidence":
+    render_evidence_view()
+    st.stop()
 if s.get("custom_view") == _MENTOR_KEY:
     if s.get("portal_role") not in ("Mentor / Teacher", "Admin"):
         st.error("Access Restricted: Switch to Mentor / Teacher or Admin via Account & Role.")
