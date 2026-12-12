@@ -111,7 +111,14 @@ def render_posterior_panel(
         st.markdown("**Correct steps (target)**")
         if lesson and getattr(lesson, "original", None):
             st.latex(lesson.original.steps)
-            st.caption(f"Target answer: **{lesson.original.answer}**")
+            _ans = (
+                getattr(lesson.original, "answer", None)
+                or getattr(lesson.original, "target", None)
+                or getattr(lesson.original, "result", None)
+                or getattr(lesson.original, "expected", None)
+            )
+            if _ans is not None:
+                st.caption(f"Target answer: **{_ans}**")
         else:
             st.caption("Target derivation appears once a lesson resolves.")
 
