@@ -69,6 +69,10 @@ button:focus-visible, input:focus-visible, select:focus-visible {
   padding: 2px 8px; border-radius: 999px;
   border: 1px solid var(--bl-border); background: var(--bl-surface);
 }
+[data-testid="stMarkdownContainer"] > div,
+[data-testid="stVerticalBlockBorderWrapper"] {
+  background-image: none !important;
+}
 </style>
 """
 

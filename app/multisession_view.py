@@ -79,56 +79,52 @@ def render_multisession_panel(db, learner) -> None:
     st.subheader("Cross-session BKT tracker")
     st.caption(
         "Prior P(held) shifts the next diagnosis: higher P(held) lowers how much new evidence "
-        "is needed to cross τ."
+        "is needed to cross ?."
     )
 
     c1, c2 = st.columns([1.4, 2.6])
-    st.session_state.setdefault("ms_demo_active", False)
-    if c1.button("Reload synthetic demo learner", key="ms_load_demo"):
-        st.session_state["ms_demo_active"] = True
-        st.rerun()
-    if st.session_state.get("ms_demo_active"):
-        c2.info(
-            "Synthetic demo learner (5 sessions, seed=7). Sign in via Account & Role to save progress."
-        )
-        demo_sessions = [
-            {
-                "Session": 1,
-                "Fraction Addition": 0.78,
-                "Distributing Negative Signs": 0.62,
-                "Event": "held (3/7)",
-            },
-            {
-                "Session": 2,
-                "Fraction Addition": 0.54,
-                "Distributing Negative Signs": 0.60,
-                "Event": "probe + teach",
-            },
-            {
-                "Session": 3,
-                "Fraction Addition": 0.29,
-                "Distributing Negative Signs": 0.44,
-                "Event": "resolved",
-            },
-            {
-                "Session": 4,
-                "Fraction Addition": 0.61,
-                "Distributing Negative Signs": 0.35,
-                "Event": "relapse (5/9)",
-            },
-            {
-                "Session": 5,
-                "Fraction Addition": 0.24,
-                "Distributing Negative Signs": 0.28,
-                "Event": "resolved · due +7d",
-            },
-        ]
+    c2.info(
+        "Synthetic demo learner (5 sessions, seed=7). Sign in via Account & Role to save progress."
+    )
+    demo_sessions = [
+        {
+            "Session": 1,
+            "Fraction Addition": 0.78,
+            "Distributing Negative Signs": 0.62,
+            "Event": "held (3/7)",
+        },
+        {
+            "Session": 2,
+            "Fraction Addition": 0.54,
+            "Distributing Negative Signs": 0.60,
+            "Event": "probe + teach",
+        },
+        {
+            "Session": 3,
+            "Fraction Addition": 0.29,
+            "Distributing Negative Signs": 0.44,
+            "Event": "resolved",
+        },
+        {
+            "Session": 4,
+            "Fraction Addition": 0.61,
+            "Distributing Negative Signs": 0.35,
+            "Event": "relapse (5/9)",
+        },
+        {
+            "Session": 5,
+            "Fraction Addition": 0.24,
+            "Distributing Negative Signs": 0.28,
+            "Event": "resolved ? due +7d",
+        },
+    ]
+    st.dataframe(demo_sessions, use_container_width=True, hide_index=True)
+    if c1.checkbox("Show P(held) chart", value=False, key="ms_show_chart"):
         st.line_chart(
             demo_sessions,
             x="Session",
             y=["Fraction Addition", "Distributing Negative Signs"],
         )
-        st.dataframe(demo_sessions, use_container_width=True, hide_index=True)
 
     prior = db.prior(learner)
     active = dict(getattr(prior, "active", {}) or {})

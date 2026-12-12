@@ -54,6 +54,14 @@ def render_posterior_panel(
     replays: list[Any] | None = None,
 ) -> None:
     if not decision or not getattr(decision, "posterior", None):
+        with st.container(border=True):
+            st.write("No active attempt yet.")
+            if st.button("Run example", type="primary", key="pv_run_example"):
+                from demo_flow import MANUAL_PRESETS, run_attempt_payload
+
+                payload = run_attempt_payload(MANUAL_PRESETS[0])
+                st.session_state.update(payload)
+                st.rerun()
         return
     post: dict[str, float] = dict(decision.posterior)
     keys = [k for k in ORDER if k in post] + [k for k in post if k not in ORDER]
