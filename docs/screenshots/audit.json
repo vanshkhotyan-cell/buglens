@@ -1,0 +1,49 @@
+{
+  "viewports": {
+    "1920x1080": {
+      "overview": {
+        "file": "docs/screenshots/overview_1920x1080.png",
+        "horizontal_overflow": false
+      },
+      "tutor": {
+        "file": "docs/screenshots/tutor_1920x1080.png",
+        "horizontal_overflow": false
+      },
+      "judge_console": {
+        "file": "docs/screenshots/judge_console_1920x1080.png",
+        "horizontal_overflow": false
+      },
+      "evidence": {
+        "file": "docs/screenshots/evidence_1920x1080.png",
+        "horizontal_overflow": false
+      },
+      "my_progress": {
+        "file": "docs/screenshots/my_progress_1920x1080.png",
+        "horizontal_overflow": false
+      }
+    },
+    "1366x768": {
+      "overview": {
+        "file": "docs/screenshots/overview_1366x768.png",
+        "horizontal_overflow": false
+      },
+      "tutor": {
+        "file": "docs/screenshots/tutor_1366x768.png",
+        "horizontal_overflow": false
+      },
+      "judge_console": {
+        "file": "docs/screenshots/judge_console_1366x768.png",
+        "horizontal_overflow": false
+      },
+      "evidence": {
+        "file": "docs/screenshots/evidence_1366x768.png",
+        "horizontal_overflow": false
+      },
+      "my_progress": {
+        "file": "docs/screenshots/my_progress_1366x768.png",
+        "horizontal_overflow": false
+      }
+    }
+  },
+  "flow_seconds": 5.09
+}
