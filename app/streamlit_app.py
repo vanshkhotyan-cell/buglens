@@ -376,9 +376,23 @@ def workspace():
                     st.latex(_les.original.steps)
                     st.caption(f"Verified exact answer: **{_les.original.value}**")
                 else:
-                    if s.submission.get("latex"):
-                        st.latex(s.submission["latex"])
-                    st.caption(f"Submitted attempt: `{s.submission['attempt']}`")
+                    _fb_q = s.get("confirmed_question") or _norm_frac_text(
+                        s.submission.get("latex") or s.submission.get("question", "")
+                    )
+                    _fb_les = (
+                        _resolve_lesson(_fb_q, s.get("diagnosis"), s.get("replay_outputs"))
+                        if _fb_q
+                        else None
+                    )
+                    if _fb_les and getattr(_fb_les, "original", None):
+                        for _st in getattr(_fb_les.original, "steps", ()):
+                            st.latex(_st)
+                        if getattr(_fb_les.original, "value", None) is not None:
+                            st.caption(f"Verified exact answer: **{_fb_les.original.value}**")
+                    else:
+                        if s.submission.get("latex"):
+                            st.latex(s.submission["latex"])
+                        st.caption(f"Submitted attempt: `{s.submission['attempt']}`")
             st.button("Open reasoning review", on_click=navigate, args=(EVIDENCE,))
 
 
