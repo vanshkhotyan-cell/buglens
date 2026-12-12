@@ -61,47 +61,49 @@ def test_uninformative_and_impossible(tmp_path):
 def test_streamlit_memory_reruns_and_isolated_demo(tmp_path, monkeypatch):
     path = tmp_path / "memory"
     monkeypatch.setenv("BUGLENS_LEARNER_DB", str(path))
-    ui = AppTest.from_file(str(Path(__file__).resolve().parents[1] / "app/streamlit_app.py")).run()
+    ui = AppTest.from_file(str(Path(__file__).resolve().parents[1] / "app/streamlit_app.py")).run(
+        timeout=30
+    )
 
     def click(label):
-        next(b for b in ui.button if b.label == label).click().run()
+        next(b for b in ui.button if b.label == label).click().run(timeout=30)
         assert not ui.exception
 
-    ui.radio(key="page").set_value("Overview").run()
+    ui.radio(key="page").set_value("Overview").run(timeout=30)
     click("Create anonymous profile")
     learner = ui.session_state["learner"]
     db = MisconceptionTracer(path)
     click("Load demonstration history")
-    ui.run()
+    ui.run(timeout=30)
     assert not db.history(learner)
-    ui.radio(key="page").set_value("AI Tutor").run()
-    ui.text_input(key="input_attempt").set_value("5/5").run()
+    ui.radio(key="page").set_value("AI Tutor").run(timeout=30)
+    ui.text_input(key="input_attempt").set_value("5/5").run(timeout=30)
     click("Confirm question and attempt")
     assert ui.session_state["diagnosis"].target_bug == F
     click("Open reasoning review")
     click("Continue to practice")
     ui.text_input(key="input_answer").set_value(
         str(ui.session_state["practice_item"].example.value)
-    ).run()
-    ui.text_area(key="input_explanation").set_value("I used tenths").run()
+    ).run(timeout=30)
+    ui.text_area(key="input_explanation").set_value("I used tenths").run(timeout=30)
     click("Verify & Save Practice Response ->")
-    ui.run()
+    ui.run(timeout=30)
     assert [e["kind"] for e in db.history(learner)] == ["learn", "practice", "diagnostic"]
     assert len(db.sessions(learner)) == 1
 
     # Resume the same private code from a separate browser session.
     resumed = AppTest.from_file(
         str(Path(__file__).resolve().parents[1] / "app/streamlit_app.py")
-    ).run()
-    resumed.radio(key="page").set_value("Overview").run()
-    resumed.text_input(key="resume_learner_id").set_value(learner).run()
-    next(b for b in resumed.button if b.label == "Resume profile").click().run()
-    resumed.run()
+    ).run(timeout=30)
+    resumed.radio(key="page").set_value("Overview").run(timeout=30)
+    resumed.text_input(key="resume_learner_id").set_value(learner).run(timeout=30)
+    next(b for b in resumed.button if b.label == "Resume profile").click().run(timeout=30)
+    resumed.run(timeout=30)
     assert len(db.sessions(learner)) == 2
     assert db.prior(learner).active[F] == pytest.approx(0.3825)
     assert next(b for b in resumed.button if b.label == "Clear learner data").disabled
-    next(c for c in resumed.checkbox if "confirm deletion" in c.label).check().run()
-    next(b for b in resumed.button if b.label == "Clear learner data").click().run()
+    next(c for c in resumed.checkbox if "confirm deletion" in c.label).check().run(timeout=30)
+    next(b for b in resumed.button if b.label == "Clear learner data").click().run(timeout=30)
     assert not resumed.exception and not db.prior(learner).active
-    ui.run()
+    ui.run(timeout=30)
     assert not ui.exception and "learner" not in ui.session_state

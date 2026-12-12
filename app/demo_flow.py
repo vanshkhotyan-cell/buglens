@@ -65,6 +65,7 @@ def run_attempt_payload(item: PresetAttempt) -> dict:
     result = diagnose(reps, bank) if reps else None
     return {
         "submission": {
+            "id": f"demo-{item.key}",
             "question": item.question,
             "latex": item.latex,
             "attempt": item.attempt,
