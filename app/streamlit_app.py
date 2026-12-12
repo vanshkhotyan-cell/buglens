@@ -442,7 +442,7 @@ def _render_demo_bar(prefix: str) -> None:
                 dec = t["diagnosis"]
                 act = getattr(dec, "action", "ABSTAIN")
                 st.write(
-                    f"**Turn {t['turn']}** · `{t['preset'].question}` → `{t['preset'].attempt}` · **{act}** ({t['intent']})"
+                    f"**Turn {t['turn']}** · `{t['preset'].question}` → `{t['preset'].attempt}` · **{t['intent']}**"
                 )
                 if st.button(f"Inspect Turn {t['turn']}", key=f"{prefix}_turn_{t['turn']}"):
                     _apply_payload(t)
@@ -472,8 +472,18 @@ def _render_manual_presets(prefix: str) -> None:
 
 
 def _sync_live_diagnosis(sub: dict) -> None:
-    q_raw = sub.get("question") or sub.get("latex") or ""
+    q_raw = (
+        sub.get("confirmed_question")
+        or sub.get("question")
+        or s.get("confirmed_question")
+        or sub.get("latex")
+        or ""
+    )
     a_raw = sub.get("attempt") or ""
+    if q_raw:
+        sub["question"] = (
+            _norm_frac_text(q_raw) if "_norm_frac_text" in globals() else str(q_raw).strip()
+        )
     q = _norm_frac_text(q_raw) if "_norm_frac_text" in globals() else str(q_raw).strip()
     a = _norm_frac_text(a_raw) if "_norm_frac_text" in globals() else str(a_raw).strip()
     if not q or not a:
