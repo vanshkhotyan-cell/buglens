@@ -436,6 +436,12 @@ def _render_demo_bar(prefix: str) -> None:
                 if st.button(f"Inspect Turn {t['turn']}", key=f"{prefix}_turn_{t['turn']}"):
                     _apply_payload(t)
                     st.rerun()
+                if s.get("diagnosis"):
+                    render_posterior_panel(
+                        s["diagnosis"],
+                        result=s.get("diagnosis_result"),
+                        replays=s.get("replay_outputs"),
+                    )
 
 
 def _render_manual_presets(prefix: str) -> None:

@@ -41,7 +41,7 @@ MANUAL_PRESETS: tuple[PresetAttempt, ...] = (
         question="2x + 4 = 10",
         latex=r"2x + 4 = 10",
         attempt="2x = 14",
-        intent="PROBE (EIG follow-up)",
+        intent="ABSTAIN (unmatched linear step)",
     ),
     PresetAttempt(
         key="slip",
