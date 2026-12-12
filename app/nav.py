@@ -38,7 +38,10 @@ def _on_top_nav_change() -> None:
         return
     pg, cv = _BY_LABEL[pick]
     st.session_state["page"] = pg
-    st.session_state["custom_view"] = cv
+    if cv is None:
+        st.session_state.pop("custom_view", None)
+    else:
+        st.session_state["custom_view"] = cv
     st.query_params["page"] = pick.lower().replace(" ", "_")
 
 
@@ -48,7 +51,8 @@ def render_top_nav(s: dict) -> None:
         s["_qp_applied"] = True
         pick = _SLUG_TO_LABEL[qp]
         pg, cv = _BY_LABEL[pick]
-        s["custom_view"] = cv
+        if cv is not None:
+            s["custom_view"] = cv
         if "page" not in s:
             s["page"] = pg
 
