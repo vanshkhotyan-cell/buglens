@@ -379,6 +379,67 @@ def _resolve_lesson(q, dec, replays=None):
     return build_lesson(q, dec) if dec is not None else build_lesson(q)
 
 
+from demo_flow import (
+    DEMO_SEED,
+    MANUAL_PRESETS,
+    run_attempt_payload,
+    run_scripted_demo,
+)
+
+
+def _apply_payload(payload: dict) -> None:
+    s["submission"] = payload["submission"]
+    s["replay_outputs"] = payload["replay_outputs"]
+    s["probe_bank"] = payload["probe_bank"]
+    s["replay_message"] = payload["replay_message"]
+    s["diagnosis"] = payload["diagnosis"]
+    s["diagnosis_result"] = payload["diagnosis_result"]
+
+
+def _render_demo_bar(prefix: str) -> None:
+    c1, c2, c3, c4 = st.columns([1.2, 1.1, 1.1, 1.6])
+    if c1.button("Play Demo", type="primary", key=f"{prefix}_play_demo"):
+        turns = run_scripted_demo(DEMO_SEED)
+        s["demo_turns"] = turns
+        _apply_payload(turns[0])
+        st.rerun()
+    if c2.button("Demo Reset", key=f"{prefix}_demo_reset"):
+        s.pop("demo_turns", None)
+        st.rerun()
+    if c3.button("New Session", key=f"{prefix}_new_sess"):
+        for k in (
+            "demo_turns",
+            "submission",
+            "replay_outputs",
+            "probe_bank",
+            "replay_message",
+            "diagnosis",
+            "diagnosis_result",
+        ):
+            s.pop(k, None)
+        st.rerun()
+    if s.get("demo_turns"):
+        c4.success(f"Demo: complete ({len(s['demo_turns'])}/3) · seed={DEMO_SEED}")
+        with st.expander("Scripted 3-turn trace", expanded=True):
+            for t in s["demo_turns"]:
+                dec = t["diagnosis"]
+                act = getattr(dec, "action", "ABSTAIN")
+                st.write(
+                    f"**Turn {t['turn']}** · `{t['preset'].question}` → `{t['preset'].attempt}` · **{act}** ({t['intent']})"
+                )
+                if st.button(f"Inspect Turn {t['turn']}", key=f"{prefix}_turn_{t['turn']}"):
+                    _apply_payload(t)
+                    st.rerun()
+
+
+def _render_manual_presets(prefix: str) -> None:
+    cols = st.columns(len(MANUAL_PRESETS))
+    for col, preset in zip(cols, MANUAL_PRESETS):
+        if col.button(preset.label, key=f"{prefix}_pre_{preset.key}"):
+            _apply_payload(run_attempt_payload(preset))
+            st.rerun()
+
+
 def confirmed():
     if "submission" in s:
         return True
@@ -1004,6 +1065,7 @@ def review_items(db, learner, session, prefix):
 
 
 def overview():
+    _render_demo_bar("ov")
     st.title(OVERVIEW)
     st.markdown(
         """
