@@ -6,6 +6,13 @@ from typing import Any
 
 import streamlit as st
 
+from evidence_charts import (
+    render_ablation_chart,
+    render_confusion_matrices,
+    render_ece_comparison,
+    render_sim_contrasts,
+)
+
 ROOT = Path(__file__).resolve().parent.parent
 REPORTS = ROOT / "reports"
 
@@ -24,25 +31,13 @@ def _fmt(val: Any, digits: int = 3) -> str:
         return "Yes" if val else "No"
     if isinstance(val, int):
         return str(val)
-    if isinstance(val, float):
-        return f"{val:.{digits}f}"
-    return "—"
+    return f"{val:.{digits}f}" if isinstance(val, float) else str(val)
 
 
-def _pick_sim_value(sim: dict[str, Any] | None, keys: tuple[str, ...]) -> Any:
-    if not isinstance(sim, dict):
-        return None
-    for bucket in ("contrasts", "groups"):
-        items = sim.get(bucket)
-        if not isinstance(items, list):
-            continue
-        for row in items:
-            if not isinstance(row, dict):
-                continue
-            for k in keys:
-                if k in row and isinstance(row[k], (int, float)):
-                    return row[k]
-    return None
+def _fmt_ci(ci: Any, digits: int = 3) -> str:
+    if isinstance(ci, list) and len(ci) == 2:
+        return f"95% CI [{_fmt(ci[0], digits)}, {_fmt(ci[1], digits)}]"
+    return "CI not computed"
 
 
 def render_evidence_view() -> None:
@@ -50,88 +45,48 @@ def render_evidence_view() -> None:
     test_meta = _load_json(REPORTS / "test_status.json")
     if isinstance(test_meta, dict) and "passed" in test_meta:
         st.caption(
-            f"pytest: {test_meta['passed']} passed · commit={test_meta.get('git_commit', '—')}"
+            f"pytest: {test_meta['passed']} passed · parent={test_meta.get('git_commit', 'not recorded')}"
         )
-    st.caption("Reads strictly from reports/*.json. Unbound fields stay — rather than guessed.")
 
     metrics = _load_json(REPORTS / "metrics.json")
+    stress = _load_json(REPORTS / "stress_test.json")
+    baselines = _load_json(REPORTS / "baselines.json")
     sim = _load_json(REPORTS / "simulation_summary.json")
     sim_cfg = _load_json(REPORTS / "simulation_config.json")
-    bench = _load_json(REPORTS / "final_acceptance" / "benchmark.json")
 
     m = metrics if isinstance(metrics, dict) else {}
-    s = sim if isinstance(sim, dict) else {}
+    st_blk = (stress or {}).get("stress") if isinstance(stress, dict) else {}
+    st_m = st_blk.get("metrics") if isinstance(st_blk, dict) else {}
+    st_ci = st_blk.get("ci_95") if isinstance(st_blk, dict) else {}
     sc = sim_cfg if isinstance(sim_cfg, dict) else {}
 
-    tau = m.get("tau_teach")
-    tp = m.get("teach_precision")
-    tc = m.get("teach_coverage")
-    macro_f1 = m.get("macro_f1")
-    maj_f1 = m.get("majority_baseline_macro_f1")
-    ece = m.get("ece_10bin")
-
-    unres = _pick_sim_value(s, ("unresolved_bug_rate_turn10", "unresolved_rate"))
-    turns = _pick_sim_value(s, ("turns_to_eliminate", "mean_turns_to_clear"))
+    top1 = st_m.get("top1_accuracy")
+    tau, tp, tc = m.get("tau_teach"), m.get("teach_precision"), m.get("teach_coverage")
 
     c1, c2, c3, c4 = st.columns(4)
     c1.metric(
-        "Macro-F1 (replay mode)",
-        _fmt(macro_f1, 4),
-        f"majority {_fmt(maj_f1, 4)}" if maj_f1 is not None else None,
-        delta_color="off",
+        "Stress-test top-1", _fmt(top1, 4) if isinstance(top1, (int, float)) else "Not computed"
     )
-    c1.caption("Held-out synthetic templates · reports/metrics.json (not non-circular stress)")
-
-    c2.metric("Unresolved @ turn 10", _fmt(unres, 3) if unres is not None else "Not completed")
-    c2.caption("Key not exposed in simulation_summary.json.")
+    c1.caption(
+        f"Held-out synthetic templates (non-circular) · seed={stress.get('seed')} · n={stress.get('n')} · {_fmt_ci(st_ci.get('top1_accuracy'), 4)}"
+        if isinstance(stress, dict)
+        else "Not computed — reports/stress_test.json missing"
+    )
+    c2.metric("Residual error @ turn 10", "Not computed")
     c2.caption(
-        f"Synthetic / simulated · cohort={sc.get('cohort', '—')} · seeds={len(sc.get('seeds', [])) or '—'}"
+        f"Not computed — EIG-vs-random turn-10 key absent (cohort={sc.get('cohort', 'none')})"
     )
-
-    c3.metric("Turns to clear bug", _fmt(turns, 2) if turns is not None else "Not completed")
-    c3.caption("Key not exposed in simulation_summary.json.")
+    c3.metric("Turns to clear bug", "Not computed")
     c3.caption(
-        f"Synthetic / simulated · sessions={sc.get('sessions', '—')} · budget={sc.get('budget', '—')}"
+        f"Not computed — EIG-vs-random turns key absent (sessions={sc.get('sessions', 'none')})"
     )
-
     c4.metric(
-        f"TEACH prec. / cov. (τ={_fmt(tau, 2)})",
-        f"{_fmt(tp, 2)} / {_fmt(tc, 3)}" if tp is not None and tc is not None else "—",
+        f"TEACH prec. / cov. (τ={_fmt(tau, 2)})" if tau is not None else "TEACH prec. / cov.",
+        f"{_fmt(tp, 2)} / {_fmt(tc, 3)}"
+        if isinstance(tp, (int, float)) and isinstance(tc, (int, float))
+        else "Not computed",
     )
-    c4.caption(
-        f"Held-out synthetic templates · probe={_fmt(m.get('probe_rate'), 3)} · abstain={_fmt(m.get('abstain_rate'), 3)}"
-    )
-
-    st.caption(
-        f"reports/metrics.json mode={m.get('mode', '—')} · "
-        f"top2={_fmt(m.get('top2_accuracy'), 4)} · "
-        f"ECE(10-bin)={_fmt(ece, 4)} · "
-        f"post-probe resolution={_fmt(m.get('post_probe_resolution_rate'), 2)}"
-    )
-
-    st.info(
-        "Eedi transfer test: **not completed**. "
-        "~150-answer hand-labelled gold set + Cohen's κ: **not completed**."
-    )
-
-    with st.expander("Loaded /reports artifacts", expanded=True):
-        for label, rel, data in (
-            ("Metrics", "metrics.json", metrics),
-            ("Simulation summary", "simulation_summary.json", sim),
-            ("Simulation config", "simulation_config.json", sim_cfg),
-            ("Acceptance benchmark", "final_acceptance/benchmark.json", bench),
-        ):
-            if data is None:
-                continue
-            st.markdown(f"**{label}** (`reports/{rel}`)")
-            if isinstance(data, dict):
-                scalars = {k: v for k, v in data.items() if isinstance(v, (int, float, str, bool))}
-                if scalars:
-                    st.dataframe(
-                        [{"Metric": k, "Value": str(v)} for k, v in scalars.items()],
-                        use_container_width=True,
-                        hide_index=True,
-                    )
+    c4.caption("Held-out synthetic templates · reports/metrics.json (CI not exported)")
 
     left, right = st.columns(2)
     with left.container(border=True):
@@ -139,17 +94,34 @@ def render_evidence_view() -> None:
         st.write("- Symbolic replay separates buggy rules from valid algebra on covered forms.")
         st.write("- Policy abstains or probes instead of teaching when confidence stays below τ.")
         st.write(
-            "- Generated items can be checked against target ≠ target-bug ≠ rival-bug answers."
+            "- Stress testing exposes template-shift fragility instead of hiding behind a ceiling."
         )
-
     with right.container(border=True):
         st.markdown("**What this does NOT prove**")
-        st.write("- No real classroom validation yet; learner traces are synthetic / simulated.")
-        st.write("- Closed taxonomy of 5 misconception families (unmodelled errors fall outside).")
-        st.write("- Prior and slip weights are hand-set or synthetic-calibrated, not Eedi-fit.")
-        st.write("- Eedi transfer test and ~150-item human gold set (κ) are not completed.")
-        st.write("- `reports/metrics.json` is not a non-circular out-of-model stress suite.")
+        st.write("- No real classroom data; learner traces are synthetic / simulated.")
+        st.write("- Synthetic or hand-set parameters, not fit on student logs.")
+        st.write("- Closed 5-bug taxonomy; unmodelled errors fall outside.")
+        st.write("- Eedi transfer test and ~150-item human gold set (κ): not completed.")
+        st.write("- No neural model in the shipped build (replay-only equals fused on stress).")
         st.write(
-            "- Simulated study: targeted practice cuts recurrence of the specific bug even "
-            "when overall normalized gain overlaps zero against same-topic practice."
+            "- Simulated study: targeted-vs-random normalized gain CI includes zero while recurrence drops."
         )
+
+    render_ablation_chart(baselines if isinstance(baselines, dict) else None)
+    render_ece_comparison(m, stress if isinstance(stress, dict) else None)
+    render_confusion_matrices(stress if isinstance(stress, dict) else None)
+    st.info(
+        "Risk–coverage curve: Not computed — per-item threshold sweep is not exported in /reports."
+    )
+    render_sim_contrasts(sim if isinstance(sim, dict) else None)
+
+    with st.expander("Raw /reports JSON", expanded=False):
+        for rel, data in (
+            ("stress_test.json", stress),
+            ("baselines.json", baselines),
+            ("metrics.json", metrics),
+            ("simulation_summary.json", sim),
+        ):
+            if data is not None:
+                st.markdown(f"**reports/{rel}**")
+                st.json(data)
