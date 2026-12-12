@@ -1,4 +1,6 @@
 {
   "passed": 175,
-  "git_commit": "2924d81"
+  "git_commit": "5939a1d",
+  "parent_commit_full": "5939a1de2009e7d5c030b0cab87e31e5fd83fafa",
+  "commit_convention": "parent HEAD before committing test_status.json"
 }
