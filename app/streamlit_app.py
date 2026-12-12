@@ -342,6 +342,8 @@ def workspace():
             st.rerun()
         if "submission" in s:
             st.success("Attempt confirmed for this session.")
+            if "submission" in s:
+                _sync_live_diagnosis(s["submission"])
             _reps = s.get("replay_outputs") or []
             _diag = s.get("diagnosis") or (
                 diagnose(_reps, s.get("probe_bank", ())).decision if _reps else None
@@ -445,12 +447,20 @@ def _render_demo_bar(prefix: str) -> None:
                 if st.button(f"Inspect Turn {t['turn']}", key=f"{prefix}_turn_{t['turn']}"):
                     _apply_payload(t)
                     st.rerun()
-                if s.get("diagnosis"):
-                    render_posterior_panel(
-                        s["diagnosis"],
-                        result=s.get("diagnosis_result"),
-                        replays=s.get("replay_outputs"),
-                    )
+    if s.get("demo_turns") and s.get("diagnosis"):
+        _sub = s.get("submission") or {}
+        _q = (
+            _norm_frac_text(_sub.get("question", ""))
+            if "_norm_frac_text" in globals()
+            else _sub.get("question", "")
+        )
+        _les = _resolve_lesson(_q, s["diagnosis"], s.get("replay_outputs")) if _q else None
+        render_posterior_panel(
+            s["diagnosis"],
+            result=s.get("diagnosis_result"),
+            lesson=_les,
+            replays=s.get("replay_outputs"),
+        )
 
 
 def _render_manual_presets(prefix: str) -> None:
@@ -459,6 +469,22 @@ def _render_manual_presets(prefix: str) -> None:
         if col.button(preset.label, key=f"{prefix}_pre_{preset.key}"):
             _apply_payload(run_attempt_payload(preset))
             st.rerun()
+
+
+def _sync_live_diagnosis(sub: dict) -> None:
+    q_raw = sub.get("question") or sub.get("latex") or ""
+    a_raw = sub.get("attempt") or ""
+    q = _norm_frac_text(q_raw) if "_norm_frac_text" in globals() else str(q_raw).strip()
+    a = _norm_frac_text(a_raw) if "_norm_frac_text" in globals() else str(a_raw).strip()
+    if not q or not a:
+        return
+    reps, bank, msg = replay_attempt(q, a)
+    res = diagnose(reps, bank) if reps else None
+    s["replay_outputs"] = reps
+    s["probe_bank"] = bank
+    s["replay_message"] = msg
+    s["diagnosis"] = res.decision if res else None
+    s["diagnosis_result"] = res
 
 
 def confirmed():
