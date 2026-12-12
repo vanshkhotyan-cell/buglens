@@ -12,7 +12,7 @@ def _read_const(name: str, fallback: str) -> str:
         src = app_path.read_text(encoding="utf-8")
     except Exception:
         return fallback
-    m = re.search(rf'^{name}\s*=\s*["\']([^"\']+)["\']', src, re.M)
+    m = re.search(rf'(?m)^\s*{name}\s*=\s*["\']([^"\']+)["\']', src)
     return m.group(1) if m else fallback
 
 

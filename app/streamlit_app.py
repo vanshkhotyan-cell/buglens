@@ -334,7 +334,9 @@ def workspace():
             }
             _raw_q = latex if raw.strip().endswith(".") else raw
             _nq = re.sub(r"\\frac\{([^{}]+)\}\{([^{}]+)\}", r"\1/\2", _raw_q)
-            s.replay_outputs, s.probe_bank, s.replay_message = replay_attempt(_nq, attempt)
+            s.replay_outputs, s.probe_bank, s.replay_message = replay_attempt(
+                _norm_frac_text(_nq), _norm_frac_text(attempt)
+            )
             if build_lesson(raw) is None:
                 log_coverage_gap()
             st.rerun()
@@ -378,7 +380,14 @@ def workspace():
             st.button("Open reasoning review", on_click=navigate, args=(EVIDENCE,))
 
 
+def _norm_frac_text(raw: str) -> str:
+    txt = str(raw or "").strip()
+    txt = re.sub(r"\\(?:d|t)?frac\s*\{([^{}]+)\}\s*\{([^{}]+)\}", r"(\1)/(\2)", txt)
+    return txt.replace("?", "*").replace("?", "/")
+
+
 def _resolve_lesson(q, dec, replays=None):
+    q = _norm_frac_text(q)
     return build_lesson(q, dec) if dec is not None else build_lesson(q)
 
 
@@ -467,7 +476,7 @@ def review():
             "Load sample fraction mistake (2/3 + 1/4 → 3/7)", type="primary", key="ev_load_sample"
         ):
             _sq, _sa = "2/3 + 1/4", "3/7"
-            _reps, _bank, _msg = replay_attempt(_sq, _sa)
+            _reps, _bank, _msg = replay_attempt(_norm_frac_text(_sq), _norm_frac_text(_sa))
             _res = diagnose(_reps, _bank) if _reps else None
             s["submission"] = {
                 "id": uuid4().hex,
