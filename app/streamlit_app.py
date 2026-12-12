@@ -380,6 +380,7 @@ def _resolve_lesson(q, dec, replays=None):
 
 
 from evidence_view import render_evidence_view
+from multisession_view import render_multisession_panel
 from posterior_view import render_posterior_panel
 from demo_flow import (
     DEMO_SEED,
@@ -1295,6 +1296,8 @@ def progress():
     st.subheader("Observed responses and adaptive difficulty")
     st.table(family_summary(events))
 
+    _ms_db, _ms_lrn, _ = active_memory()
+    render_multisession_panel(_ms_db, _ms_lrn)
     if s.get("portal_role") != "Admin":
         return
     st.subheader("Classroom Pilot Telemetry & Modular Rule Registry")
