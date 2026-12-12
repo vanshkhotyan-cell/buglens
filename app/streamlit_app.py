@@ -895,11 +895,15 @@ def judge():
     _sub = s.get("submission")
     _tr = s.get("replay_outputs") or []
     _dg = s.get("diagnosis")
-    _dc = getattr(_dg, "decision", None)
+    _dc = getattr(_dg, "decision", _dg)
+    _post = dict(getattr(_dc, "posterior", None) or {})
+    _diag_lbl = (
+        getattr(_dc, "family", None) or (max(_post, key=_post.get) if _post else None) or "None"
+    )
     c1, c2, c3, c4 = st.columns(4)
     c1.metric("1. Attempt", "Submitted" if _sub else "Awaiting")
     c2.metric("2. Evidence", f"{len(_tr)} traces" if _tr else "None")
-    c3.metric("3. Diagnosis", getattr(_dc, "target_bug", None) or "Pending")
+    c3.metric("3. Diagnosis", str(_diag_lbl))
     c4.metric("4. Policy", getattr(_dc, "action", None) or "Awaiting")
     with st.container(border=True):
         st.markdown("#### Live Reasoning Pipeline & Trace Replay")
