@@ -32,25 +32,32 @@ def _current_label(s: dict) -> str:
     return "Overview"
 
 
+def _on_top_nav_change() -> None:
+    pick = st.session_state.get("top_primary_nav")
+    if pick not in _BY_LABEL:
+        return
+    pg, cv = _BY_LABEL[pick]
+    st.session_state["page"] = pg
+    st.session_state["custom_view"] = cv
+    st.query_params["page"] = pick.lower().replace(" ", "_")
+
+
 def render_top_nav(s: dict) -> None:
     qp = str(st.query_params.get("page", "")).strip().lower()
     if qp in _SLUG_TO_LABEL and not s.get("_qp_applied"):
-        pg, cv = _BY_LABEL[_SLUG_TO_LABEL[qp]]
-        s["page"] = pg
-        s["custom_view"] = cv
         s["_qp_applied"] = True
+        pick = _SLUG_TO_LABEL[qp]
+        pg, cv = _BY_LABEL[pick]
+        s["custom_view"] = cv
+        if "page" not in s:
+            s["page"] = pg
 
     cur = _current_label(s)
-    pick = st.segmented_control(
+    st.segmented_control(
         "Primary navigation",
         _LABELS,
         default=cur,
         label_visibility="collapsed",
         key="top_primary_nav",
+        on_change=_on_top_nav_change,
     )
-    if pick and pick != cur:
-        pg, cv = _BY_LABEL[pick]
-        s["page"] = pg
-        s["custom_view"] = cv
-        st.query_params["page"] = pick.lower().replace(" ", "_")
-        st.rerun()
