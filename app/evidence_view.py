@@ -19,53 +19,88 @@ def _load_json(path: Path) -> dict[str, Any] | list[Any] | None:
         return None
 
 
-def _pick_report(*candidates: str) -> tuple[str | None, dict[str, Any] | list[Any] | None]:
-    for rel in candidates:
-        p = REPORTS / rel
-        data = _load_json(p)
-        if data is not None:
-            return rel, data
-    return None, None
+def _fmt(val: Any, digits: int = 3) -> str:
+    if isinstance(val, bool):
+        return "Yes" if val else "No"
+    if isinstance(val, int):
+        return str(val)
+    if isinstance(val, float):
+        return f"{val:.{digits}f}"
+    return "—"
 
 
-def _meta_caption(data: Any, fallback_prov: str) -> str:
-    if not isinstance(data, dict):
-        return f"Provenance: {fallback_prov}"
-    cfg = data.get("config") if isinstance(data.get("config"), dict) else {}
-    seed = data.get("seed", cfg.get("seed", "—"))
-    n = data.get("n", cfg.get("n", "—"))
-    rev = str(data.get("git_commit", cfg.get("git_commit", "—")))[:7]
-    prov = data.get("provenance", fallback_prov)
-    return f"{prov} · seed={seed} · n={n} · commit={rev}"
+def _pick_sim_value(sim: dict[str, Any] | None, keys: tuple[str, ...]) -> Any:
+    if not isinstance(sim, dict):
+        return None
+    for bucket in ("contrasts", "groups"):
+        items = sim.get(bucket)
+        if not isinstance(items, list):
+            continue
+        for row in items:
+            if not isinstance(row, dict):
+                continue
+            for k in keys:
+                if k in row and isinstance(row[k], (int, float)):
+                    return row[k]
+    return None
 
 
 def render_evidence_view() -> None:
     st.title("Evidence")
-    st.caption(
-        "Reads strictly from reports/*.json. Missing metrics stay blank rather than guessed."
-    )
+    st.caption("Reads strictly from reports/*.json. Unbound fields stay — rather than guessed.")
 
-    eval_rel, eval_data = _pick_report(
-        "final_evaluation/summary.json",
-        "final_evaluation/metrics.json",
-        "final_evaluation/results.json",
-    )
-    sim_rel, sim_data = _pick_report(
-        "sim_learners/summary.json",
-        "sim_learners/results.json",
-        "simulated_study/summary.json",
-    )
-    acc_rel, acc_data = _pick_report("final_acceptance/benchmark.json")
+    metrics = _load_json(REPORTS / "metrics.json")
+    sim = _load_json(REPORTS / "simulation_summary.json")
+    sim_cfg = _load_json(REPORTS / "simulation_config.json")
+    bench = _load_json(REPORTS / "final_acceptance" / "benchmark.json")
+
+    m = metrics if isinstance(metrics, dict) else {}
+    s = sim if isinstance(sim, dict) else {}
+    sc = sim_cfg if isinstance(sim_cfg, dict) else {}
+
+    tau = m.get("tau_teach")
+    tp = m.get("teach_precision")
+    tc = m.get("teach_coverage")
+    macro_f1 = m.get("macro_f1")
+    maj_f1 = m.get("majority_baseline_macro_f1")
+    ece = m.get("ece_10bin")
+
+    unres = _pick_sim_value(s, ("unresolved_bug_rate_turn10", "unresolved_rate"))
+    turns = _pick_sim_value(s, ("turns_to_eliminate", "mean_turns_to_clear"))
 
     c1, c2, c3, c4 = st.columns(4)
-    c1.metric("Stress-test top-1", "—")
-    c1.caption("Held-out synthetic templates")
-    c2.metric("Unresolved @ turn 10", "—")
-    c2.caption("Synthetic / simulated · EIG vs random")
-    c3.metric("Turns to clear bug", "—")
-    c3.caption("Synthetic / simulated · EIG vs random")
-    c4.metric("TEACH precision / cov.", "—")
-    c4.caption("Held-out synthetic templates")
+    c1.metric(
+        "Macro-F1 (replay mode)",
+        _fmt(macro_f1, 4),
+        f"majority {_fmt(maj_f1, 4)}" if maj_f1 is not None else None,
+        delta_color="off",
+    )
+    c1.caption("Held-out synthetic templates · reports/metrics.json (not non-circular stress)")
+
+    c2.metric("Unresolved @ turn 10", _fmt(unres, 3))
+    c2.caption(
+        f"Synthetic / simulated · cohort={sc.get('cohort', '—')} · seeds={len(sc.get('seeds', [])) or '—'}"
+    )
+
+    c3.metric("Turns to clear bug", _fmt(turns, 2))
+    c3.caption(
+        f"Synthetic / simulated · sessions={sc.get('sessions', '—')} · budget={sc.get('budget', '—')}"
+    )
+
+    c4.metric(
+        f"TEACH prec. / cov. (τ={_fmt(tau, 2)})",
+        f"{_fmt(tp, 2)} / {_fmt(tc, 3)}" if tp is not None and tc is not None else "—",
+    )
+    c4.caption(
+        f"Held-out synthetic templates · probe={_fmt(m.get('probe_rate'), 3)} · abstain={_fmt(m.get('abstain_rate'), 3)}"
+    )
+
+    st.caption(
+        f"reports/metrics.json mode={m.get('mode', '—')} · "
+        f"top2={_fmt(m.get('top2_accuracy'), 4)} · "
+        f"ECE(10-bin)={_fmt(ece, 4)} · "
+        f"post-probe resolution={_fmt(m.get('post_probe_resolution_rate'), 2)}"
+    )
 
     st.info(
         "Eedi transfer test: **not completed**. "
@@ -73,25 +108,15 @@ def render_evidence_view() -> None:
     )
 
     with st.expander("Loaded /reports artifacts", expanded=True):
-        found = [
-            (label, rel, data)
-            for label, rel, data in (
-                ("Final evaluation", eval_rel, eval_data),
-                ("Simulated learners", sim_rel, sim_data),
-                ("Acceptance benchmark", acc_rel, acc_data),
-            )
-            if rel is not None
-        ]
-        if not found:
-            st.warning("No known summary JSONs matched in reports/.")
-        for label, rel, data in found:
+        for label, rel, data in (
+            ("Metrics", "metrics.json", metrics),
+            ("Simulation summary", "simulation_summary.json", sim),
+            ("Simulation config", "simulation_config.json", sim_cfg),
+            ("Acceptance benchmark", "final_acceptance/benchmark.json", bench),
+        ):
+            if data is None:
+                continue
             st.markdown(f"**{label}** (`reports/{rel}`)")
-            prov = (
-                "Synthetic / simulated"
-                if label == "Simulated learners"
-                else "Held-out synthetic templates"
-            )
-            st.caption(_meta_caption(data, prov))
             if isinstance(data, dict):
                 scalars = {k: v for k, v in data.items() if isinstance(v, (int, float, str, bool))}
                 if scalars:
@@ -100,12 +125,6 @@ def render_evidence_view() -> None:
                         use_container_width=True,
                         hide_index=True,
                     )
-
-    st.subheader("Generator diversity check (live SymPy verifier)")
-    st.caption(
-        "Target: ≥40 distinct fingerprints per 100 requests per family and difficulty band. "
-        "Run the diversity script before quoting family counts."
-    )
 
     left, right = st.columns(2)
     with left.container(border=True):
@@ -122,6 +141,7 @@ def render_evidence_view() -> None:
         st.write("- Closed taxonomy of 5 misconception families (unmodelled errors fall outside).")
         st.write("- Prior and slip weights are hand-set or synthetic-calibrated, not Eedi-fit.")
         st.write("- Eedi transfer test and ~150-item human gold set (κ) are not completed.")
+        st.write("- `reports/metrics.json` is not a non-circular out-of-model stress suite.")
         st.write(
             "- Simulated study: targeted practice cuts recurrence of the specific bug even "
             "when overall normalized gain overlaps zero against same-topic practice."

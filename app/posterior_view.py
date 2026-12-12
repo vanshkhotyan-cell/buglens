@@ -58,7 +58,7 @@ def render_posterior_panel(
     post: dict[str, float] = dict(decision.posterior)
     keys = [k for k in ORDER if k in post] + [k for k in post if k not in ORDER]
     top_bug = getattr(decision, "top_bug_id", None) or max(post, key=post.get)
-    tau = getattr(decision, "threshold", getattr(decision, "tau", 0.80))
+    tau = getattr(decision, "threshold", getattr(decision, "tau", 0.55))
     action = getattr(decision, "action", "ABSTAIN")
 
     h_after = _entropy_bits(post)
