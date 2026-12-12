@@ -348,7 +348,7 @@ def workspace():
             _diag = s.get("diagnosis") or (
                 diagnose(_reps, s.get("probe_bank", ())).decision if _reps else None
             )
-            _sq = (
+            _sq = s.get("confirmed_question") or _norm_frac_text(
                 s.submission["latex"]
                 if s.submission["question"].strip().endswith(".")
                 else s.submission["question"]
