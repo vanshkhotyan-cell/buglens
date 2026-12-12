@@ -384,7 +384,7 @@ def workspace():
 
 def _norm_frac_text(raw: str) -> str:
     txt = str(raw or "").strip()
-    txt = re.sub(r"\\(?:d|t)?frac\s*\{([^{}]+)\}\s*\{([^{}]+)\}", r"(\1)/(\2)", txt)
+    txt = re.sub(r"\\(?:d|t)?frac\s*\{([^{}]+)\}\s*\{([^{}]+)\}", r"\1/\2", txt)
     return txt.replace("?", "*").replace("?", "/")
 
 
