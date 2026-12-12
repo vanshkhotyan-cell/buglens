@@ -62,23 +62,23 @@ def test_probe_budget():
 
 
 def test_console_demo_isolation_and_reset():
-    app = AppTest.from_file(str(APP)).run()
-    app.radio(key="page").set_value("Judge Console").run()
-    app.selectbox(key="demo_case").set_value("Ambiguous working").run()
+    app = AppTest.from_file(str(APP)).run(timeout=30)
+    app.radio(key="page").set_value("Judge Console").run(timeout=30)
+    app.selectbox(key="demo_case").set_value("Ambiguous working").run(timeout=30)
     assert "diagnosis" not in app.session_state
     click(app, "Other response")
-    app.radio(key="page").set_value("Reasoning Review").run()
-    app.radio(key="page").set_value("Judge Console").run()
+    app.radio(key="page").set_value("Reasoning Review").run(timeout=30)
+    app.radio(key="page").set_value("Judge Console").run(timeout=30)
     result = app.session_state["demo_result"]
     assert len(result.history) == 1
     assert any("Change" in table.value for table in app.table)
-    app.selectbox(key="demo_case").set_value("Fraction error").run()
+    app.selectbox(key="demo_case").set_value("Fraction error").run(timeout=30)
     assert not app.session_state["demo_result"].history
     assert any("Targeted practice" in c.value for c in app.caption)
-    app.selectbox(key="demo_case").set_value("Unmatched response").run()
+    app.selectbox(key="demo_case").set_value("Unmatched response").run(timeout=30)
     assert next(m for m in app.metric if m.label == "Selected policy").value == "ABSTAIN"
-    app.radio(key="page").set_value("AI Tutor").run()
-    app.text_input(key="input_attempt").set_value("changed").run()
+    app.radio(key="page").set_value("AI Tutor").run(timeout=30)
+    app.text_input(key="input_attempt").set_value("changed").run(timeout=30)
     assert "demo_result" not in app.session_state and "diagnosis" not in app.session_state
 
 

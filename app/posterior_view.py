@@ -16,6 +16,13 @@ ORDER = (
 )
 
 
+import re
+
+
+def _clean_frac(text: str) -> str:
+    return re.sub(r"\\(?:d|t)?frac\{(\d+)\}\{(\d+)\}", r"\1/\2", str(text))
+
+
 def _entropy_bits(dist: dict[str, float]) -> float:
     total = sum(v for v in dist.values() if v > 0)
     if total <= 0:
@@ -23,11 +30,13 @@ def _entropy_bits(dist: dict[str, float]) -> float:
     return -sum((v / total) * math.log2(v / total) for v in dist.values() if v > 0)
 
 
-def _bar_html(label: str, prior: float | None, post: float, highlight: bool) -> str:
+def _bar_html(
+    label: str, prior: float | None, post: float, highlight: bool, n_hyps: int = 6
+) -> str:
     post_pct = max(0.0, min(100.0, post * 100.0))
     fill = "#f59e0b" if highlight else "#3b82f6"
     tick = ""
-    prior_txt = "—"
+    prior_txt = f"uniform 1/{max(n_hyps, 1)}"
     if prior is not None:
         prior_pct = max(0.0, min(100.0, prior * 100.0))
         prior_txt = f"{prior_pct:.1f}%"
@@ -74,12 +83,12 @@ def render_posterior_panel(
 
     c1, c2, c3 = st.columns(3)
     c1.metric("Entropy", f"{h_before:.2f} → {h_after:.2f} bits")
-    c2.metric("Detected", f"{top_bug} ({post.get(top_bug, 0.0) * 100:.1f}%)")
+    c2.metric("Detected", str(top_bug), f"{post.get(top_bug, 0.0) * 100:.1f}%", delta_color="off")
     c3.metric("Policy (τ)", f"{action} · τ = {tau:.2f}")
 
     st.markdown(
         "".join(
-            _bar_html(k, prior_map.get(k) if prior_map else None, post[k], k == top_bug)
+            _bar_html(k, prior_map.get(k) if prior_map else None, post[k], k == top_bug, len(keys))
             for k in keys
         ),
         unsafe_allow_html=True,
@@ -94,7 +103,7 @@ def render_posterior_panel(
         )
         if steps:
             for step in steps:
-                st.write(f"- {step}")
+                st.write(f"- {_clean_frac(step)}")
         else:
             st.caption("No replayed buggy derivation matched this attempt.")
 
@@ -107,6 +116,9 @@ def render_posterior_panel(
             st.caption("Target derivation appears once a lesson resolves.")
 
     if action == "PROBE":
+        from probe_demo import render_probe_resolution
+
+        render_probe_resolution(result)
         cands = getattr(result, "candidates", None) or ()
         top_eig = getattr(cands[0], "eig", None) if cands else None
         eig_txt = f"{top_eig:.3f} bits" if isinstance(top_eig, (int, float)) else "unavailable"
