@@ -40,6 +40,13 @@ def _fmt_ci(ci: Any, digits: int = 3) -> str:
     return "CI not computed"
 
 
+def _base_f1(baselines: dict[str, Any] | None, name: str) -> str:
+    models = (baselines or {}).get("models") if isinstance(baselines, dict) else None
+    entry = models.get(name) if isinstance(models, dict) else None
+    val = ((entry or {}).get("metrics") or {}).get("macro_f1") if isinstance(entry, dict) else None
+    return _fmt(val, 4) if isinstance(val, (int, float)) else "not computed"
+
+
 def render_evidence_view() -> None:
     st.title("Evidence")
     test_meta = _load_json(REPORTS / "test_status.json")
@@ -58,35 +65,53 @@ def render_evidence_view() -> None:
     st_blk = (stress or {}).get("stress") if isinstance(stress, dict) else {}
     st_m = st_blk.get("metrics") if isinstance(st_blk, dict) else {}
     st_ci = st_blk.get("ci_95") if isinstance(st_blk, dict) else {}
+    ceil_m = (
+        ((stress or {}).get("ceiling") or {}).get("metrics") if isinstance(stress, dict) else {}
+    )
     sc = sim_cfg if isinstance(sim_cfg, dict) else {}
 
     top1 = st_m.get("top1_accuracy")
+    stress_f1 = st_m.get("macro_f1")
+    abstain = st_m.get("abstention_rate")
     tau, tp, tc = m.get("tau_teach"), m.get("teach_precision"), m.get("teach_coverage")
 
     c1, c2, c3, c4 = st.columns(4)
-    c1.metric(
-        "Stress-test top-1", _fmt(top1, 4) if isinstance(top1, (int, float)) else "Not computed"
-    )
+    c1.metric("Stress top-1", _fmt(top1, 4) if isinstance(top1, (int, float)) else "Not computed")
     c1.caption(
-        f"Held-out synthetic templates (non-circular) · seed={stress.get('seed')} · n={stress.get('n')} · {_fmt_ci(st_ci.get('top1_accuracy'), 4)}"
+        f"Held-out synthetic · seed={stress.get('seed')} · n={stress.get('n')} · {_fmt_ci(st_ci.get('top1_accuracy'), 4)}"
         if isinstance(stress, dict)
         else "Not computed — reports/stress_test.json missing"
     )
-    c2.metric("Residual error @ turn 10", "Not computed")
+    c2.metric(
+        "Stress macro-F1",
+        _fmt(stress_f1, 4) if isinstance(stress_f1, (int, float)) else "Not computed",
+    )
     c2.caption(
-        f"Not computed — EIG-vs-random turn-10 key absent (cohort={sc.get('cohort', 'none')})"
+        f"Held-out synthetic · ceiling={_fmt(ceil_m.get('macro_f1'), 4)} · {_fmt_ci(st_ci.get('macro_f1'), 4)}"
     )
-    c3.metric("Turns to clear bug", "Not computed")
-    c3.caption(
-        f"Not computed — EIG-vs-random turns key absent (sessions={sc.get('sessions', 'none')})"
+    c3.metric(
+        "Stress abstention",
+        _fmt(abstain, 4) if isinstance(abstain, (int, float)) else "Not computed",
     )
+    c3.caption(f"Held-out synthetic · {_fmt_ci(st_ci.get('abstention_rate'), 4)}")
     c4.metric(
         f"TEACH prec. / cov. (τ={_fmt(tau, 2)})" if tau is not None else "TEACH prec. / cov.",
         f"{_fmt(tp, 2)} / {_fmt(tc, 3)}"
         if isinstance(tp, (int, float)) and isinstance(tc, (int, float))
         else "Not computed",
     )
-    c4.caption("Held-out synthetic templates · reports/metrics.json (CI not exported)")
+    c4.caption("Held-out synthetic · reports/metrics.json (CI not exported)")
+
+    st.caption(
+        "Stress perturbs held-out templates with random slips (~18%), space-stripping decay, and bug+slip combos. "
+        f"Macro-F1 baselines (same split): majority={_base_f1(baselines, 'majority')}, "
+        f"random={_base_f1(baselines, 'random')}, replay_only={_base_f1(baselines, 'replay_only')}, "
+        f"fused={_base_f1(baselines, 'fused')}."
+    )
+    st.caption(
+        "Simulator turn-10 residual error and turns-to-clear: Not computed — keys absent in "
+        f"simulation_summary.json (cohort={sc.get('cohort', 'none')}, sessions={sc.get('sessions', 'none')})."
+    )
 
     left, right = st.columns(2)
     with left.container(border=True):
