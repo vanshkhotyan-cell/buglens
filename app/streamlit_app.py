@@ -379,6 +379,7 @@ def _resolve_lesson(q, dec, replays=None):
     return build_lesson(q, dec) if dec is not None else build_lesson(q)
 
 
+from posterior_view import render_posterior_panel
 from demo_flow import (
     DEMO_SEED,
     MANUAL_PRESETS,
@@ -783,7 +784,14 @@ def metrics(decision, result, probe):
         _bars.append("</div>")
         st.markdown("".join(_bars), unsafe_allow_html=True)
     with st.expander("Contract Posterior JSON", expanded=False):
-        st.json(decision.posterior)
+        render_posterior_panel(
+            decision,
+            result=s.get("diagnosis_result"),
+            lesson=_resolve_lesson(s.submission["question"], decision, s.get("replay_outputs"))
+            if "submission" in s
+            else None,
+            replays=s.get("replay_outputs"),
+        )
     maximum, entropy, policy = st.columns(3)
     _max_p = max(decision.posterior.values())
     _tau = getattr(decision, "threshold", getattr(decision, "tau", 0.80))
