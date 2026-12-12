@@ -2123,7 +2123,7 @@ if "submission" in s and s.get("diagnosis"):
     QUEUE: queue_page,
     JUDGE: judge,
     RESEARCH: research,
-}[page]()
+}[s.get("page", page)]()
 
 if page in (OVERVIEW, TUTOR, PROGRESS, PRACTICE, QUEUE):
     decision = adaptive_choice()
