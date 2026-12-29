@@ -1,3 +1,18 @@
+# BugLens
+**4th Place — Techfest, IIT Bombay · Perceptron Hackathon (Optiver AI Innovation Lab, Problem B)**
+
+> Symbolic-first math diagnostic tutor for Grades 6–8 that models student misconceptions as executable SymPy programs, updates Bayesian beliefs across competing hypotheses, and chooses **TEACH**, **PROBE**, or **ABSTAIN** instead of guessing.
+
+![BugLens Overview](docs/screenshots/overview_1920x1080.png)
+
+### Key Highlights
+- **Symbolic Bug Replay:** Zero-evaluation AST parser + 5 algebra misconception families with `1.48 ms` median CPU latency.
+- **Bayesian Selective Policy:** Chooses `TEACH` when confident (`92%` on Turn 1), `PROBE` via expected information gain when rules compete, and `ABSTAIN` on out-of-scope errors (`75.4%` abstention on held-out stress tests).
+- **Verified Practice & Reproducibility:** `176` automated `pytest` tests, DVC evaluation pipelines, Docker support, and an explicit Claims → Evidence audit table.
+- **Dependency Source of Truth:** `pyproject.toml` / `uv.lock` is the primary environment specification (`requirements.txt` is exported for standard `pip` / Streamlit setups).
+
+---
+
 ﻿# BugLens
 
 Neuro-symbolic math tutor for Grades 6–8 (Techfest IIT Bombay · Perceptron, Problem 8).
