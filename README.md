@@ -13,6 +13,17 @@
 
 ---
 
+### Real-World Eedi Benchmark (`n = 4,370` Distractors)
+Evaluated unmodified (`finals-freeze-3` AST + Bayesian selective policy) on real student distractors from the [Eedi Mining Misconceptions in Mathematics](https://kaggle.com) dataset (`scripts/eval_eedi.py`, report saved in `reports/eedi_full_report.json`):
+
+| Metric | Result (`n = 4,370`) | Notes |
+| :--- | :--- | :--- |
+| **Selective `TEACH` Precision** | **`100.0%` (`6 / 6`)** | Zero false diagnoses when BugLens commits to teaching |
+| **Out-of-Scope Abstention Rate** | **`100.0%` (`4,031 / 4,031`)** | Zero hallucinations on unmodeled Eedi topics |
+| **In-Scope `TEACH` Coverage** | `1.77%` (`6 / 339` total; `6 / 195` expression-level) | Strict AST gate abstains on multi-step/UK-curriculum variants outside the 5 prototype rules |
+
+---
+
 ﻿# BugLens
 
 Neuro-symbolic math tutor for Grades 6–8 (Techfest IIT Bombay · Perceptron, Problem 8).
